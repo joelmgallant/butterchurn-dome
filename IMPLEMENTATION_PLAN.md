@@ -27,7 +27,7 @@ Spec: `docs/superpowers/specs/2026-12-21-butterchurn-dome-design.md`
 
 - Goal: relay + fake source + page in Chrome.
 - Success criteria: MilkDrop visible on the dome in both modes, presets change on intent.
-- Tests: manual, in Chrome.
+- Tests: headless Chrome with the fake source, both render modes; the plugin's broadcast module against the real relay.
 - Status: Complete
 
 ## Stage 5: Butterchurn+ plugin broadcast
@@ -35,11 +35,11 @@ Spec: `docs/superpowers/specs/2026-12-21-butterchurn-dome-design.md`
 - Goal: broadcast module, setting, controller wiring on branch `headset-broadcast`.
 - Success criteria: plugin tests, typecheck and build pass.
 - Tests: plugin Vitest suite.
-- Status: Complete
+- Status: Complete (plugin branch `headset-broadcast`, commit 6abd068; installed into Cider, needs a Cider restart)
 
 ## Stage 6: Headset check
 
 - Goal: run on the Quest 3 with Cider as the source.
 - Success criteria: steady frame rate at the default resolution; controls work.
 - Tests: manual, on the headset.
-- Status: Complete
+- Status: Not started
