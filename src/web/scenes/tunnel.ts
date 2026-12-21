@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { advanceScroll, smoothedLevel, tunnelSpeed } from "./tunnelMotion";
+import { smoothLevel } from "./smoothing";
+import { BASS_SMOOTHING_SECONDS, advanceScroll, tunnelSpeed } from "./tunnelMotion";
 import type { SceneFactory } from "./types";
 
 /** Walls well outside arm's reach, and close enough that their motion is felt. */
@@ -84,7 +85,7 @@ export const createTunnelScene: SceneFactory = ({ texture }, { tunnelSpeed: spee
      */
     update({ head, delta, levels }) {
       mesh.position.copy(head);
-      smoothedBass = smoothedLevel(smoothedBass, levels.bass, delta);
+      smoothedBass = smoothLevel(smoothedBass, levels.bass, delta, BASS_SMOOTHING_SECONDS);
       scroll = advanceScroll(scroll, tunnelSpeed(speedSetting, smoothedBass), delta, SCROLL_PERIOD);
       material.uniforms.scroll.value = scroll;
     },

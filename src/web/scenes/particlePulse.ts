@@ -1,3 +1,5 @@
+import { smoothLevel } from "./smoothing";
+
 /** How quickly the pulse follows a rising bass level: fast, so a beat lands on the beat. */
 export const PULSE_ATTACK_SECONDS = 0.04;
 /** How quickly it lets go again: slower, so points swell and ease back instead of flickering. */
@@ -16,9 +18,7 @@ const PULSE_GAIN = 0.5;
  * frames a second in the headset as at 10 in a software-rendered check.
  */
 export function smoothedBass(previous: number, raw: number, delta: number): number {
-  if (!(delta > 0) || !Number.isFinite(raw)) return previous;
-  const timeConstant = raw > previous ? PULSE_ATTACK_SECONDS : PULSE_RELEASE_SECONDS;
-  return raw + (previous - raw) * Math.exp(-delta / timeConstant);
+  return smoothLevel(previous, raw, delta, raw > previous ? PULSE_ATTACK_SECONDS : PULSE_RELEASE_SECONDS);
 }
 
 /** The size multiplier for a (smoothed) bass level: 1 at average loudness, clamped at both ends. */

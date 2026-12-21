@@ -25,9 +25,6 @@ const VERTEX_SHADER = /* glsl */ `
   attribute vec2 frameCoordinate;
   varying vec3 vColour;
 
-  // No point is dimmer than this faint grey. Where the frame is black the cloud would vanish
-  // and leave the viewer in an empty void; this keeps it there as dust, still a place with depth.
-  const float FAINTEST_POINT = 0.08;
   // Below this a point shimmers as it crosses pixel boundaries.
   const float MIN_POINT_PIXELS = 1.5;
   // A point the viewer leans right up to stays a point instead of filling the view.
@@ -36,7 +33,7 @@ const VERTEX_SHADER = /* glsl */ `
   void main() {
     // The frame has no mipmaps and a vertex shader has no derivatives to choose a level from,
     // so the level is named. The coordinate was mirrored into 0..1 when the layout was made.
-    vColour = max(textureLod(map, frameCoordinate, 0.0).rgb, vec3(FAINTEST_POINT));
+    vColour = textureLod(map, frameCoordinate, 0.0).rgb;
 
     vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
     gl_Position = projectionMatrix * viewPosition;

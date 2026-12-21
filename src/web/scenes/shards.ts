@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { createAnchor } from "./anchor";
 import { SHARD_COUNT, SHARD_SEED, generateShardLayout, type ShardPanel } from "./shardLayout";
-import { smoothLevel, tiltDrive } from "./shardMotion";
+import { LEVEL_SMOOTHING_SECONDS, tiltDrive } from "./shardMotion";
+import { smoothLevel } from "./smoothing";
 import type { SceneFactory } from "./types";
 
 // Everything that moves is worked out here from values fixed per panel at creation, so nothing
@@ -120,8 +121,8 @@ export const createShardsScene: SceneFactory = ({ texture }) => {
     object: mesh,
     update(frame) {
       anchor(frame);
-      smoothedMid = smoothLevel(smoothedMid, frame.levels.mid, frame.delta);
-      smoothedTreble = smoothLevel(smoothedTreble, frame.levels.treble, frame.delta);
+      smoothedMid = smoothLevel(smoothedMid, frame.levels.mid, frame.delta, LEVEL_SMOOTHING_SECONDS);
+      smoothedTreble = smoothLevel(smoothedTreble, frame.levels.treble, frame.delta, LEVEL_SMOOTHING_SECONDS);
       uniforms.seconds.value = frame.seconds;
       uniforms.midDrive.value = tiltDrive(smoothedMid);
       uniforms.trebleDrive.value = tiltDrive(smoothedTreble);

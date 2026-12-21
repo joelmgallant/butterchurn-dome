@@ -47,15 +47,23 @@ function startChild(script) {
   return { stop: () => child.kill(), hasExited: () => child.exitCode !== null };
 }
 
-/** Samples the picture right after a frame is drawn; true when every sample is black. */
+/**
+ * Reads the picture right after a frame is drawn; true when every sampled pixel is black. It
+ * reads the whole frame and looks at every fourth pixel each way: scenes such as the particle
+ * cloud and the shards are black between their parts, so a handful of sample points could all
+ * miss a picture that is there.
+ */
 const IS_BLACK = `new Promise((resolve) => requestAnimationFrame(() => {
   const gl = document.querySelector("#view").getContext("webgl2");
-  const pixel = new Uint8Array(4);
+  const width = gl.drawingBufferWidth;
+  const height = gl.drawingBufferHeight;
+  const pixels = new Uint8Array(width * height * 4);
+  gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
   let lit = 0;
-  for (let step = 1; step < 8; step++) {
-    for (const y of [0.25, 0.5, 0.75]) {
-      gl.readPixels(Math.floor(gl.drawingBufferWidth * step / 8), Math.floor(gl.drawingBufferHeight * y), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
-      if (pixel[0] + pixel[1] + pixel[2] > 24) lit += 1;
+  for (let y = 0; y < height; y += 4) {
+    for (let x = 0; x < width; x += 4) {
+      const at = (y * width + x) * 4;
+      if (pixels[at] + pixels[at + 1] + pixels[at + 2] > 24) lit += 1;
     }
   }
   resolve(lit === 0);

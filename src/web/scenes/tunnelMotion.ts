@@ -30,20 +30,6 @@ export function tunnelSpeed(setting: TunnelSpeed, bass: number): number {
 }
 
 /**
- * Exponential smoothing that does not depend on the frame rate: the raw levels jump from frame
- * to frame, and a speed that jumped with them would judder.
- */
-export function smoothedLevel(
-  previous: number,
-  level: number,
-  delta: number,
-  smoothingSeconds: number = BASS_SMOOTHING_SECONDS,
-): number {
-  if (!(delta > 0) || !Number.isFinite(level)) return previous;
-  return level + (previous - level) * Math.exp(-delta / smoothingSeconds);
-}
-
-/**
  * The scroll offset after one more frame, wrapped into 0..period. The pattern repeats every
  * period, so wrapping changes nothing on screen and keeps the offset precise however long the
  * page stays open.

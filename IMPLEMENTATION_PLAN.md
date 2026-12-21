@@ -26,7 +26,7 @@ Already in place on this branch: the vendored Butterchurn build with `getAudioLe
 - Success criteria: `npm run check-page -- "scene=tunnel"` passes; screenshot shows walls
   receding with the MilkDrop frame on them.
 - Tests: any pure helper (for example scroll speed from the bass level and setting).
-- Status: Not started
+- Status: Done
 
 ## Stage 3: Particle cloud
 
@@ -34,7 +34,7 @@ Already in place on this branch: the vendored Butterchurn build with `getAudioLe
   shader, size pulsing with bass.
 - Success criteria: `npm run check-page -- "scene=particles"` passes.
 - Tests: the point layout generator (seeded, deterministic, inside the shell).
-- Status: Not started
+- Status: Done
 
 ## Stage 4: Waveform history and audio terrain
 
@@ -42,7 +42,7 @@ Already in place on this branch: the vendored Butterchurn build with `getAudioLe
   `scenes/terrain.ts` displaced by it, under a dimmed dome sky.
 - Success criteria: `npm run check-page -- "scene=terrain"` passes.
 - Tests: waveform reduction from 1024 to 128 samples; history row rotation.
-- Status: Not started
+- Status: Done
 
 ## Stage 5: Floating shards
 
@@ -51,7 +51,7 @@ Already in place on this branch: the vendored Butterchurn build with `getAudioLe
 - Success criteria: `npm run check-page -- "scene=shards"` passes.
 - Tests: the shard layout generator (seeded, deterministic, no panel inside the viewer's
   near zone).
-- Status: Not started
+- Status: Done
 
 ## Stage 6: Scene change on song change
 
@@ -62,7 +62,7 @@ Already in place on this branch: the vendored Butterchurn build with `getAudioLe
 - Success criteria: with the fake source running the scene changes on its own; with
   `auto=0` it does not.
 - Tests: wire format, hub forwarding, the manager's handling of a track event.
-- Status: Not started
+- Status: Done
 
 ## Stage 7: Headset measurement and tuning
 

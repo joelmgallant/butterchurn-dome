@@ -5,7 +5,6 @@ import {
   MAX_SPEED_FACTOR,
   SLOW_METRES_PER_SECOND,
   advanceScroll,
-  smoothedLevel,
   tunnelSpeed,
 } from "../src/web/scenes/tunnelMotion";
 
@@ -53,38 +52,6 @@ describe("tunnelSpeed", () => {
         expect(speed).toBeGreaterThanOrEqual(0);
       }
     }
-  });
-});
-
-describe("smoothedLevel", () => {
-  it("moves part of the way towards the new level", () => {
-    const smoothed = smoothedLevel(1, 3, 1 / 72);
-    expect(smoothed).toBeGreaterThan(1);
-    expect(smoothed).toBeLessThan(1.5);
-  });
-
-  it("covers the same ground in one long frame as in several short ones", () => {
-    const inOneStep = smoothedLevel(1, 3, 0.1);
-    let inTenSteps = 1;
-    for (let step = 0; step < 10; step++) inTenSteps = smoothedLevel(inTenSteps, 3, 0.01);
-    expect(inTenSteps).toBeCloseTo(inOneStep, 10);
-  });
-
-  it("arrives after a long gap and never overshoots", () => {
-    expect(smoothedLevel(1, 3, 60)).toBeCloseTo(3);
-    expect(smoothedLevel(1, 3, 60)).toBeLessThanOrEqual(3);
-    expect(smoothedLevel(3, 0, 60)).toBeGreaterThanOrEqual(0);
-  });
-
-  it("stays put when no time has passed, or time is nonsense", () => {
-    expect(smoothedLevel(1.2, 3, 0)).toBe(1.2);
-    expect(smoothedLevel(1.2, 3, -1)).toBe(1.2);
-    expect(smoothedLevel(1.2, 3, Number.NaN)).toBe(1.2);
-  });
-
-  it("ignores a level that is not a number, so one bad frame cannot poison the rest", () => {
-    expect(smoothedLevel(1.2, Number.NaN, 0.01)).toBe(1.2);
-    expect(smoothedLevel(1.2, Number.POSITIVE_INFINITY, 0.01)).toBe(1.2);
   });
 });
 

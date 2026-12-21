@@ -5,8 +5,8 @@ import { createTerrainScene } from "./terrain";
 import { createTunnelScene } from "./tunnel";
 import type { SceneFactory, SceneName } from "./types";
 
-/** One line per scene. */
-const FACTORIES: Partial<Record<SceneName, SceneFactory>> = {
+/** One line per scene. The type makes a scene name without a factory a compile error. */
+const FACTORIES: Record<SceneName, SceneFactory> = {
   dome: createDomeScene,
   tunnel: createTunnelScene,
   particles: createParticlesScene,
@@ -14,10 +14,6 @@ const FACTORIES: Partial<Record<SceneName, SceneFactory>> = {
   terrain: createTerrainScene,
 };
 
-/**
- * The factory for a scene. A scene that is not built yet shows the dome under its own name,
- * so every name can already be started in and stepped through.
- */
 export function sceneFactory(name: SceneName): SceneFactory {
-  return FACTORIES[name] ?? createDomeScene;
+  return FACTORIES[name];
 }
