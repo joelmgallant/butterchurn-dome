@@ -8,6 +8,7 @@ import {
   reduceWaveform,
   rowUpdateRange,
   rowWrittenNext,
+  uploadFor,
 } from "./waveformRing";
 
 /**
@@ -39,9 +40,7 @@ export function createWaveformHistory() {
   let newestRow = newestRowAfter(0);
   texture.offset.y = newestRowOffset(newestRow);
 
-  // three.js uploads a texture only when something draws with it, and with update ranges
-  // pending it uploads only those. So the first upload, and any after the texture went a
-  // whole ring without being drawn, must be of everything: no ranges means exactly that.
+  // Cleared when three.js has uploaded the texture, which it does only when something draws it.
   let wholeTexturePending = true;
   texture.needsUpdate = true;
   texture.onUpdate = () => {
@@ -56,11 +55,11 @@ export function createWaveformHistory() {
       const rowStart = newestRow * WAVEFORM_SAMPLES;
       reduceWaveform(mono, samples.subarray(rowStart, rowStart + WAVEFORM_SAMPLES));
       texture.offset.y = newestRowOffset(newestRow);
-      if (!wholeTexturePending && texture.updateRanges.length >= WAVEFORM_ROWS - 1) {
+      if (uploadFor({ wholeTexturePending, rowsPending: texture.updateRanges.length }) === "whole") {
+        // No ranges means everything: see uploadFor.
         texture.clearUpdateRanges();
         wholeTexturePending = true;
-      }
-      if (!wholeTexturePending) {
+      } else {
         const { start, count } = rowUpdateRange(newestRow);
         texture.addUpdateRange(start, count);
       }

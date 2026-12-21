@@ -78,10 +78,24 @@ describe("a track change in the scene manager", () => {
     const { changes, manager } = setUp(true);
     manager.trackChanged();
     manager.update(frame(1));
+    // The frame after the swap is not counted as fade: see the scene manager.
+    manager.update(frame(1));
     manager.update(frame(1));
     expect(manager.current()).toBe("tunnel");
     expect(manager.brightness()).toBe(1);
     expect(changes).toEqual(["dome", "tunnel"]);
+  });
+
+  it("does not count the stall of building a scene as fade-in", () => {
+    const { manager } = setUp(true);
+    manager.next();
+    manager.update(frame(0.5));
+    expect(manager.current()).toBe("tunnel");
+    // The frame that drew the new scene for the first time took four seconds to build it.
+    manager.update(frame(4));
+    expect(manager.brightness()).toBe(0);
+    manager.update(frame(0.25));
+    expect(manager.brightness()).toBeCloseTo(0.5);
   });
 
   it("changes nothing when auto is off, and the button still works", () => {

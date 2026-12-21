@@ -1,24 +1,30 @@
 import type * as THREE from "three";
 import type { FrameInfo } from "./types";
 
-/** Longer than any frame, shorter than a scene change (the fade alone takes a second). */
-export const RESUME_GAP_SECONDS = 0.25;
-
-/** Whether this update is the first after the scene was not being drawn: only the current scene is updated. */
-export function resumedAfterGap(previousSeconds: number | null, seconds: number): boolean {
-  return previousSeconds === null || seconds - previousSeconds > RESUME_GAP_SECONDS;
-}
-
 /**
  * For scenes with near geometry. Following the head every frame (as the dome does) would
  * cancel the parallax that makes them read as 3D, so they are centred on the head once, each
- * time they are swapped in, which happens behind the black of the transition. Call the
- * returned function at the start of every update.
+ * time they are swapped in, which happens behind the black of the transition.
+ *
+ * "Swapped in" is the moment the scene's object is attached to the scene graph: three.js
+ * reports that as an `added` event, and only the scene being drawn is attached. Going by a gap
+ * between updates would not do, because a stalled frame is also a gap, and the scene would
+ * jump to the head in full view.
+ *
+ * `sceneObject` is the scene's own object; `anchored` is what gets moved, when that is only a
+ * part of the scene. Call the returned function at the start of every update.
  */
-export function createAnchor(object: THREE.Object3D): (frame: FrameInfo) => void {
-  let previousSeconds: number | null = null;
+export function createAnchor(
+  sceneObject: THREE.Object3D,
+  anchored: THREE.Object3D = sceneObject,
+): (frame: FrameInfo) => void {
+  let swappedIn = true;
+  sceneObject.addEventListener("added", () => {
+    swappedIn = true;
+  });
   return (frame) => {
-    if (resumedAfterGap(previousSeconds, frame.seconds)) object.position.copy(frame.head);
-    previousSeconds = frame.seconds;
+    if (!swappedIn) return;
+    anchored.position.copy(frame.head);
+    swappedIn = false;
   };
 }

@@ -71,3 +71,15 @@ export function rowUpdateRange(row: number): { start: number; count: number } {
   const count = WAVEFORM_SAMPLES * RANGE_COMPONENTS_PER_PIXEL;
   return { start: row * count, count };
 }
+
+/**
+ * What to send to the GPU for the row just written. three.js uploads a texture only when
+ * something draws with it, and with update ranges pending it uploads only those. So the first
+ * upload must be of everything, and so must the next one once a whole ring of rows has piled
+ * up undrawn (another scene was showing): by then every row is stale, and the list of ranges
+ * would otherwise grow for as long as the terrain stays off screen.
+ */
+export function uploadFor(pending: { wholeTexturePending: boolean; rowsPending: number }): "whole" | "row" {
+  if (pending.wholeTexturePending) return "whole";
+  return pending.rowsPending >= WAVEFORM_ROWS - 1 ? "whole" : "row";
+}

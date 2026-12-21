@@ -93,6 +93,10 @@ export const createTerrainScene: SceneFactory = ({ texture, waveform }, { tilesA
     // hides the ground behind it. Nothing else in the scene writes depth: the sky is drawn
     // first without it.
     transparent: true,
+    // three.js draws a blended two-sided mesh twice, back faces then front, to help the two
+    // sort. The ground needs no such help (the depth buffer orders it) and the second pass
+    // would run every vertex's texture lookups again, so it is drawn once.
+    forceSinglePass: true,
   });
   const ground = new THREE.Mesh(geometry, material);
   ground.frustumCulled = false;
@@ -102,9 +106,9 @@ export const createTerrainScene: SceneFactory = ({ texture, waveform }, { tilesA
   // the sky follows the head like the dome, so it stays infinitely far away.
   const anchored = new THREE.Group();
   anchored.add(ground);
-  const anchor = createAnchor(anchored);
   const object = new THREE.Group();
   object.add(sky.mesh, anchored);
+  const anchor = createAnchor(object, anchored);
 
   return {
     name: "terrain",

@@ -9,6 +9,7 @@ import {
   rowAtAge,
   rowUpdateRange,
   rowWrittenNext,
+  uploadFor,
 } from "../src/web/waveformRing";
 
 const SOURCE_SAMPLES = 1024;
@@ -163,5 +164,28 @@ describe("rowUpdateRange", () => {
   it("stays inside the texture for the last row", () => {
     const { firstPixel, pixelCount } = pixels(rowUpdateRange(WAVEFORM_ROWS - 1));
     expect(firstPixel + pixelCount).toBe(WAVEFORM_SAMPLES * WAVEFORM_ROWS);
+  });
+});
+
+describe("uploadFor", () => {
+  it("uploads everything first, because the texture has never been sent", () => {
+    expect(uploadFor({ wholeTexturePending: true, rowsPending: 0 })).toBe("whole");
+  });
+
+  it("uploads one row per frame while the texture is being drawn", () => {
+    expect(uploadFor({ wholeTexturePending: false, rowsPending: 0 })).toBe("row");
+  });
+
+  it("keeps adding rows while fewer than a whole ring went undrawn", () => {
+    expect(uploadFor({ wholeTexturePending: false, rowsPending: WAVEFORM_ROWS - 2 })).toBe("row");
+  });
+
+  it("falls back to everything once a whole ring of rows is waiting", () => {
+    expect(uploadFor({ wholeTexturePending: false, rowsPending: WAVEFORM_ROWS - 1 })).toBe("whole");
+    expect(uploadFor({ wholeTexturePending: false, rowsPending: WAVEFORM_ROWS * 3 })).toBe("whole");
+  });
+
+  it("stays on everything until that upload has happened", () => {
+    expect(uploadFor({ wholeTexturePending: true, rowsPending: 5 })).toBe("whole");
   });
 });
