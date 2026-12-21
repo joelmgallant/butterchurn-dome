@@ -32,19 +32,27 @@ function loadPreset(visualizer: ButterchurnVisualizer, preset: object, blendSeco
 }
 
 /**
+ * Butterchurn leaves sampler objects bound to the texture units. three.js never binds
+ * samplers, so resetState does not clear them, and a leftover one overrides the filtering of
+ * whatever three.js binds to that unit next (a mipmap filter on a texture without mipmaps
+ * samples as black).
+ */
+function unbindSamplers(gl: WebGL2RenderingContext, unitCount: number) {
+  for (let unit = 0; unit < unitCount; unit++) gl.bindSampler(unit, null);
+}
+
+/**
  * Butterchurn and three.js draw with the same GL context here, and each caches the state it
  * set. Reset to GL defaults before Butterchurn runs and again after, then put back the render
  * target (the XR framebuffer while presenting), which resetState forgets.
  */
-function withRawGl(renderer: THREE.WebGLRenderer, draw: () => void) {
-  const gl = renderer.getContext();
+function withRawGl(renderer: THREE.WebGLRenderer, unitCount: number, draw: () => void) {
   const target = renderer.getRenderTarget();
   renderer.resetState();
-  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
   try {
     draw();
   } finally {
+    unbindSamplers(renderer.getContext() as WebGL2RenderingContext, unitCount);
     renderer.resetState();
     renderer.setRenderTarget(target);
   }
@@ -53,15 +61,17 @@ function withRawGl(renderer: THREE.WebGLRenderer, draw: () => void) {
 /** Zero-copy mode: Butterchurn renders into a texture on three.js's own GL context. */
 export function createSharedMilkdrop(renderer: THREE.WebGLRenderer, resolution: number): Milkdrop {
   const gl = renderer.getContext() as WebGL2RenderingContext;
+  const unitCount: number = gl.getParameter(gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS);
+  const guarded = (draw: () => void) => withRawGl(renderer, unitCount, draw);
   let visualizer!: ButterchurnVisualizer;
-  withRawGl(renderer, () => {
+  guarded(() => {
     visualizer = butterchurn.createVisualizer(null, null, { ...sizeOptions(resolution), gl });
   });
   const texture = new THREE.ExternalTexture(visualizer.getOutputTexture());
   return {
     texture,
-    render: (frame) => withRawGl(renderer, () => renderFrame(visualizer, frame)),
-    load: (preset, blendSeconds) => withRawGl(renderer, () => loadPreset(visualizer, preset, blendSeconds)),
+    render: (frame) => guarded(() => renderFrame(visualizer, frame)),
+    load: (preset, blendSeconds) => guarded(() => loadPreset(visualizer, preset, blendSeconds)),
   };
 }
 
