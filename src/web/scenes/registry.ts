@@ -1,11 +1,13 @@
 import { createDomeScene } from "./dome";
 import { createShardsScene } from "./shards";
 import { createTerrainScene } from "./terrain";
+import { createTunnelScene } from "./tunnel";
 import type { SceneFactory, SceneName } from "./types";
 
 /** One line per scene. */
 const FACTORIES: Partial<Record<SceneName, SceneFactory>> = {
   dome: createDomeScene,
+  tunnel: createTunnelScene,
   shards: createShardsScene,
   terrain: createTerrainScene,
 };
