@@ -37,6 +37,7 @@ const sceneInputs: SceneInputs = { texture: milkdrop.texture, waveform: waveform
 const scenes = createSceneManager({
   root: scene,
   initial: config.scene,
+  autoScene: config.autoScene,
   createScene: (name) => sceneFactory(name)(sceneInputs, config),
   onSceneChange: status.setScene,
 });
@@ -57,6 +58,7 @@ const link = connectLink({
   onPreset: (message) => {
     pendingPreset = message;
   },
+  onTrack: scenes.trackChanged,
   onSource: (connected) => {
     if (!connected) audio = silence;
     status.setSource(connected);

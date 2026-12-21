@@ -141,7 +141,13 @@ describe("createSceneManager", () => {
       created.push(name);
       return { name, object: new THREE.Object3D(), update: () => void updated.push(name), dispose: () => {} };
     };
-    const manager = createSceneManager({ root, initial, createScene, onSceneChange: (name) => void changes.push(name) });
+    const manager = createSceneManager({
+      root,
+      initial,
+      autoScene: true,
+      createScene,
+      onSceneChange: (name) => void changes.push(name),
+    });
     return { root, created, updated, changes, manager };
   }
 

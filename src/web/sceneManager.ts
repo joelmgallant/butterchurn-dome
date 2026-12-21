@@ -71,10 +71,20 @@ export function reduce(state: TransitionState, event: TransitionEvent): Transiti
   }
 }
 
+/**
+ * What a song change asks of the state machine: the step the next-scene button takes, so the
+ * two share one order, or nothing when the page was opened with `auto=0`.
+ */
+export function eventForTrack(autoScene: boolean): TransitionEvent | null {
+  return autoScene ? { type: "next" } : null;
+}
+
 export interface SceneManagerOptions {
   /** Where the scene being drawn is attached. */
   root: THREE.Object3D;
   initial: SceneName;
+  /** Move to the next scene when the song changes. */
+  autoScene: boolean;
   createScene(name: SceneName): DomeScene;
   /** Called with the starting scene, and again each time another is swapped in. */
   onSceneChange(name: SceneName): void;
@@ -84,7 +94,8 @@ export interface SceneManagerOptions {
  * Applies the state machine to the scene graph. Scenes are built on first use and kept, so
  * later switches are instant, and only the current one is attached: one scene drawn at a time.
  */
-export function createSceneManager({ root, initial, createScene, onSceneChange }: SceneManagerOptions) {
+export function createSceneManager(options: SceneManagerOptions) {
+  const { root, initial, autoScene, createScene, onSceneChange } = options;
   const built = new Map<SceneName, DomeScene>();
 
   function sceneNamed(name: SceneName): DomeScene {
@@ -115,6 +126,11 @@ export function createSceneManager({ root, initial, createScene, onSceneChange }
     brightness: (): number => brightness(state),
     request: (scene: SceneName) => apply({ type: "request", scene }),
     next: () => apply({ type: "next" }),
+    /** Call when the source reports a new song. */
+    trackChanged() {
+      const event = eventForTrack(autoScene);
+      if (event) apply(event);
+    },
     /** Call once per frame: moves any transition on, then updates the scene being drawn. */
     update(frame: FrameInfo) {
       apply({ type: "tick", delta: frame.delta });
