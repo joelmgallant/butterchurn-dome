@@ -1,4 +1,5 @@
 import { createDomeScene } from "./dome";
+import { createParticlesScene } from "./particles";
 import { createShardsScene } from "./shards";
 import { createTerrainScene } from "./terrain";
 import { createTunnelScene } from "./tunnel";
@@ -8,6 +9,7 @@ import type { SceneFactory, SceneName } from "./types";
 const FACTORIES: Partial<Record<SceneName, SceneFactory>> = {
   dome: createDomeScene,
   tunnel: createTunnelScene,
+  particles: createParticlesScene,
   shards: createShardsScene,
   terrain: createTerrainScene,
 };
