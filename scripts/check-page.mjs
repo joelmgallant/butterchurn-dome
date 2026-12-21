@@ -2,6 +2,7 @@
 // page in headless Chrome once per query string, and fails if the page logs an error, the
 // picture is black, a next-preset request does not come back as a new preset, the page is
 // not in the scene the query asks for, or a next-scene request does not reach the next scene.
+// Then it checks the scene change on a song change: with it and, under auto=0, without it.
 //
 //   npm run build && npm run check-page                       # the default views
 //   npm run check-page -- "scene=tunnel" "scene=terrain&copy=1"
@@ -18,16 +19,31 @@ const GL_FLAGS = process.env.DOME_SOFTWARE_GL
   ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
   : ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"];
 const SETTLE_MS = 4000;
-// Half a second to black and half a second back, with room for slow software rendering.
-const TRANSITION_MS = 1500;
+// A scene change is half a second to black and half a second back; software rendering on a
+// busy machine can take several times that, so the check polls up to this long, not a fixed wait.
+const TRANSITION_TIMEOUT_MS = 10_000;
+// The fake source announces a song every 45 seconds by default. The check asks for a short
+// interval so it can watch one arrive, and opens its views with auto=0 so that those song
+// changes cannot move the scene under a view that is checking something else.
+const TRACK_SECONDS = 6;
 // Kept in step with SCENE_NAMES in src/web/scenes/types.ts, which a plain script cannot import.
 const SCENE_ORDER = ["dome", "tunnel", "particles", "shards", "terrain"];
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** Polls until the check passes; false when it still has not after the timeout. */
+async function eventually(check, timeoutMs) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (await check()) return true;
+    await wait(200);
+  }
+  return false;
+}
+
 // Run through node itself, not npx: killing an npx wrapper leaves the script it started running,
 // and a relay left behind keeps the port, so the next check would talk to old code.
 function startChild(script) {
-  const child = spawn(process.execPath, ["--import", "tsx", script], { env: { ...process.env, PORT }, stdio: "ignore" });
+  const child = spawn(process.execPath, ["--import", "tsx", script], { env: { ...process.env, PORT, TRACK_SECONDS: String(TRACK_SECONDS) }, stdio: "ignore" });
   return { stop: () => child.kill(), hasExited: () => child.exitCode !== null };
 }
 
@@ -51,7 +67,8 @@ function startingScene(query) {
   return SCENE_ORDER.includes(asked) ? asked : "dome";
 }
 
-async function checkView(browser, query, index) {
+/** Opens the page and collects anything it logs as an error. */
+async function openPage(browser, query) {
   const page = await browser.newPage();
   await page.setViewport({ width: 1280, height: 800 });
   const problems = [];
@@ -61,8 +78,14 @@ async function checkView(browser, query, index) {
   page.on("pageerror", (error) => problems.push(`page error: ${error.message}`));
   await page.goto(`${BASE}?${query}`, { waitUntil: "load" });
   await wait(SETTLE_MS);
-  const status = () => page.$eval("#status", (element) => element.textContent);
   const shownScene = () => page.$eval("#status", (element) => element.dataset.scene);
+  return { page, problems, shownScene };
+}
+
+async function checkView(browser, query, index) {
+  const pinned = new URLSearchParams(query).has("auto") ? query : `${query}&auto=0`;
+  const { page, problems, shownScene } = await openPage(browser, pinned);
+  const status = () => page.$eval("#status", (element) => element.textContent);
   const scene = startingScene(query);
   const screenshot = `artifacts/check-${index}-${scene}.png`;
   const before = await status();
@@ -77,12 +100,29 @@ async function checkView(browser, query, index) {
   if (sceneAtStart !== scene) problems.push(`expected scene ${scene}, the page reports ${sceneAtStart}`);
   const following = SCENE_ORDER[(SCENE_ORDER.indexOf(scene) + 1) % SCENE_ORDER.length];
   await page.keyboard.press("s");
-  await wait(TRANSITION_MS);
+  const arrived = await eventually(async () => (await shownScene()) === following, TRANSITION_TIMEOUT_MS);
   const sceneAfter = await shownScene();
-  if (sceneAfter !== following) problems.push(`pressing S should reach ${following}, the page reports ${sceneAfter}`);
-  if (await page.evaluate(IS_BLACK)) problems.push("the picture is black after the scene change");
+  if (!arrived) problems.push(`pressing S should reach ${following}, the page reports ${sceneAfter}`);
+  const litAgain = await eventually(async () => !(await page.evaluate(IS_BLACK)), TRANSITION_TIMEOUT_MS);
+  if (!litAgain) problems.push("the picture is black after the scene change");
   await page.close();
   return { query, scene, sceneAfter, screenshot, status: after, problems };
+}
+
+/** A song change moves an ordinary page on from its first scene and leaves an auto=0 page alone. */
+async function checkSongChange(browser) {
+  const songWaitMs = TRACK_SECONDS * 1000 + TRANSITION_TIMEOUT_MS;
+  const following = await openPage(browser, "res=512");
+  const moved = await eventually(async () => (await following.shownScene()) !== "dome", songWaitMs);
+  if (!moved) following.problems.push("a song change did not move the page to the next scene");
+  await following.page.close();
+  const pinned = await openPage(browser, "res=512&auto=0");
+  // Long enough for at least one song change to arrive and for a scene change to have finished.
+  await wait(songWaitMs);
+  const sceneAfter = await pinned.shownScene();
+  if (sceneAfter !== "dome") pinned.problems.push(`with auto=0 a song change moved the page to ${sceneAfter}`);
+  await pinned.page.close();
+  return { query: "song change: res=512, then res=512&auto=0", problems: [...following.problems, ...pinned.problems] };
 }
 
 mkdirSync("artifacts", { recursive: true });
@@ -100,6 +140,7 @@ const browser = await puppeteer.launch({ headless: true, args: [...GL_FLAGS, "--
 const results = [];
 try {
   for (const [index, query] of QUERIES.entries()) results.push(await checkView(browser, query, index));
+  results.push(await checkSongChange(browser));
 } finally {
   await browser.close();
   source.stop();

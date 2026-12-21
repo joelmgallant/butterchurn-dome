@@ -21,8 +21,10 @@ const SAMPLE_RATE = 44_100;
 const FRAME_MS = 1000 / 60;
 const BEAT_SECONDS = 0.5;
 const CYCLE_MS = 15_000;
-// Short for a song, so the scene change it causes shows up without a long wait.
-const TRACK_MS = 45_000;
+// Short for a song, so the scene change it causes shows up without a long wait. The page check
+// sets TRACK_SECONDS shorter still, to see one inside its run.
+const requestedTrackSeconds = Number(process.env.TRACK_SECONDS);
+const TRACK_MS = (requestedTrackSeconds > 0 ? requestedTrackSeconds : 45) * 1000;
 const RETRY_MS = 2_000;
 
 const require = createRequire(import.meta.url);
