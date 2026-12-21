@@ -71,17 +71,16 @@ const link = connectLink({
 });
 
 function perform(action: Action) {
-  if (action === "toggleHud") hud.togglePinned();
+  if (action === "toggleHud") hud.toggle();
   else link.sendIntent(action);
 }
 
-function applyPendingPreset(now: number) {
+function applyPendingPreset() {
   if (!pendingPreset) return;
   const { name, blend, preset } = pendingPreset;
   pendingPreset = null;
   milkdrop.load(preset, blend);
   presetName = name;
-  hud.flash(now);
   showStatus();
 }
 
@@ -114,11 +113,11 @@ renderer.setAnimationLoop(() => {
   actionsFor(previousPads, pads).forEach(perform);
   previousPads = pads;
 
-  applyPendingPreset(now);
+  applyPendingPreset();
   milkdrop.render(audio);
   measureFrameRate(now);
   dome.follow(camera);
-  hud.update(now, { title: presetName, detail: hudDetail() });
+  hud.update({ title: presetName, detail: hudDetail() });
   renderer.render(scene, camera);
 });
 

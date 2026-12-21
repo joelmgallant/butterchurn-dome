@@ -5,16 +5,16 @@ const HEIGHT_PX = 192;
 const WIDTH_M = 1.2;
 const DISTANCE_M = 2;
 const DROP_M = 0.55;
-/** How long the panel stays up after a preset change when it is not pinned. */
-const FLASH_MS = 4_000;
-
 export interface HudContent {
   title: string;
   detail: string;
 }
 
-/** A head-locked text panel: flashes on preset changes, or stays up when pinned. */
-export function createHud(pinnedAtStart: boolean) {
+/**
+ * A head-locked text panel, shown only while the viewer has switched it on. It never appears
+ * on its own: a popup on every preset change breaks immersion.
+ */
+export function createHud(shownAtStart: boolean) {
   const canvas = document.createElement("canvas");
   canvas.width = WIDTH_PX;
   canvas.height = HEIGHT_PX;
@@ -26,8 +26,7 @@ export function createHud(pinnedAtStart: boolean) {
   mesh.position.set(0, -DROP_M, -DISTANCE_M);
   mesh.renderOrder = 1;
 
-  let pinned = pinnedAtStart;
-  let flashUntil = 0;
+  let shown = shownAtStart;
   let drawn = "";
 
   function draw(content: HudContent) {
@@ -47,16 +46,13 @@ export function createHud(pinnedAtStart: boolean) {
 
   return {
     mesh,
-    togglePinned() {
-      pinned = !pinned;
-    },
-    flash(now: number) {
-      flashUntil = now + FLASH_MS;
+    toggle() {
+      shown = !shown;
     },
     /** Call once per frame; redraws only when the text changes. */
-    update(now: number, content: HudContent) {
-      mesh.visible = pinned || now < flashUntil;
-      if (!mesh.visible) return;
+    update(content: HudContent) {
+      mesh.visible = shown;
+      if (!shown) return;
       const key = `${content.title}\n${content.detail}`;
       if (key === drawn) return;
       drawn = key;

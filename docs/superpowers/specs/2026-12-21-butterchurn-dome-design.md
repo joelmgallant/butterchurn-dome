@@ -73,7 +73,7 @@ viewer whose send buffer is over 256 KB; anything that fails validation is ignor
 |---|---|
 | Right A or right trigger | next preset (the cycler's `random`) |
 | Right B | previous preset |
-| Left X | show or hide the info panel (preset, link state, frame rate) |
+| Left X | show or hide the info panel (preset, link state, frame rate). It never appears on its own |
 
 The flat page (desktop) uses drag to look, `N` and `P` for presets and `H` for the panel.
 
