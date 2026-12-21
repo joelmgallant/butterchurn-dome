@@ -63,8 +63,8 @@ viewer whose send buffer is over 256 KB; anything that fails validation is ignor
   exists to measure the difference on the headset and as a fallback.
 - The dome is a sphere that follows the head, so it has no parallax. The frame is tiled
   with mirroring, 4 across and 2 down by default, so each tile covers 90 degrees. At the
-  default 2048 pixel render size that is about 23 pixels per degree, close to the Quest 3
-  panel. Mirroring removes the seam.
+  default 1536 pixel render size that is about 17 pixels per degree (2048 gives about 23,
+  close to the Quest 3 panel, but does not hold 90 fps). Mirroring removes the seam.
 - URL parameters: `res` (512 to 4096), `tiles` (for example `4x2`), `copy`, `hud`.
 
 ## Headset controls

@@ -49,5 +49,9 @@ Spec: `docs/superpowers/specs/2026-12-21-butterchurn-dome-design.md`
   2048 px in shared mode with no GL errors.
 - 2026-12-21, Joel in the headset: the immersive session works at the default 2048 px in
   shared mode. Frame rate is close to 90 fps but not constant.
-- Still open: holding 90 fps (try `res=1536`, compare `copy=1`, check which presets dip),
-  controls, comfort.
+- 2026-12-21, logged over the debug port at 1536 px, shared mode, 150 s in VR, 15 presets:
+  12 held 87 to 90 fps. "martin - the bridge of khazad-dum" averaged 31 fps and
+  "$$$ Royal - Mashup (489)" read 60 fps for the last 30 s (possibly the headset coming off).
+  Joel's call: every preset was fine to watch, the slow one was worth keeping, no preset
+  filter. Default resolution changed from 2048 to 1536.
+- Still open: copy-mode comparison (optional), an explicit controls check.

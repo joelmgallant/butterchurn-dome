@@ -41,7 +41,7 @@ Preset requests go to Cider's cycler, which still makes every decision.
 
 | Parameter | Default | Meaning |
 |---|---|---|
-| `res` | `2048` | Butterchurn render size in pixels, 512 to 4096 |
+| `res` | `1536` | Butterchurn render size in pixels, 512 to 4096 |
 | `tiles` | `4x2` | mirrored copies of the frame, across by down |
 | `copy` | off | `copy=1` uploads Butterchurn's canvas each frame instead of sharing a GL context |
 | `hud` | off | `hud=1` starts with the info panel showing |

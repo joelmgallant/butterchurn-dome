@@ -13,7 +13,8 @@ export interface Config {
 }
 
 export const DEFAULT_CONFIG: Readonly<Config> = Object.freeze({
-  resolution: 2048,
+  // Measured on a Quest 3: 2048 dips under 90 fps, 1536 holds it on all but the heaviest presets.
+  resolution: 1536,
   tilesAcross: 4,
   tilesDown: 2,
   copyMode: false,
