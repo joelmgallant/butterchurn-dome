@@ -4,11 +4,11 @@ export const PULSE_ATTACK_SECONDS = 0.04;
 export const PULSE_RELEASE_SECONDS = 0.25;
 
 /** Point size relative to its resting size. Silence cannot shrink the points to nothing... */
-export const MIN_PULSE_SCALE = 0.6;
+export const MIN_PULSE_SCALE = 0.7;
 /** ...and a bass spike cannot blow them up into overlapping blobs (or the overdraw that comes with them). */
-export const MAX_PULSE_SCALE = 1.7;
+export const MAX_PULSE_SCALE = 1.4;
 /** How much of the bass level's swing around its average reaches the point size. */
-const PULSE_GAIN = 0.6;
+const PULSE_GAIN = 0.5;
 
 /**
  * The raw bass level jumps from frame to frame. This follows it with an exponential ease,

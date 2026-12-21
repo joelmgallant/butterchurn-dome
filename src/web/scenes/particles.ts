@@ -13,7 +13,7 @@ const OUTER_RADIUS_M = 6;
 /**
  * A point's width at average loudness. Small on purpose: the points blend additively, so every
  * pixel of every point is paid for, and at this size the whole cloud covers about half of the
- * view once over (about one and a half times at the top of a pulse).
+ * view once over (about as much again at the top of a pulse).
  */
 const POINT_DIAMETER_M = 0.045;
 const LAYOUT_SEED = 40_000;
@@ -27,7 +27,7 @@ const VERTEX_SHADER = /* glsl */ `
 
   // No point is dimmer than this faint grey. Where the frame is black the cloud would vanish
   // and leave the viewer in an empty void; this keeps it there as dust, still a place with depth.
-  const float FAINTEST_POINT = 0.1;
+  const float FAINTEST_POINT = 0.08;
   // Below this a point shimmers as it crosses pixel boundaries.
   const float MIN_POINT_PIXELS = 1.5;
   // A point the viewer leans right up to stays a point instead of filling the view.
