@@ -3,17 +3,20 @@ import { VRButton } from "three/addons/webxr/VRButton.js";
 import { silentFrame, type AudioFrame, type PresetMessage } from "../protocol/protocol";
 import { parseConfig } from "./config";
 import { EMPTY_PADS, actionsFor, keyAction, snapshotPads, type Action } from "./controls";
-import { createDome } from "./dome";
+import { createCurtain } from "./curtain";
 import { createHud } from "./hud";
 import { connectLink } from "./link";
 import { enableDragLook } from "./look";
 import { createCopyMilkdrop, createSharedMilkdrop } from "./milkdrop";
-
-const FPS_REFRESH_MS = 500;
+import { createSceneManager } from "./sceneManager";
+import { sceneFactory } from "./scenes/registry";
+import type { SceneInputs } from "./scenes/types";
+import { createStatus } from "./status";
+import { createWaveformHistory } from "./waveform";
 
 const config = parseConfig(location.search);
 const canvas = document.querySelector<HTMLCanvasElement>("#view")!;
-const statusLine = document.querySelector<HTMLElement>("#status")!;
+const status = createStatus(document.querySelector<HTMLElement>("#status")!);
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: "high-performance" });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -29,8 +32,15 @@ scene.add(camera);
 const milkdrop = config.copyMode
   ? createCopyMilkdrop(config.resolution)
   : createSharedMilkdrop(renderer, config.resolution);
-const dome = createDome(milkdrop.texture, config.tilesAcross, config.tilesDown);
-scene.add(dome.mesh);
+const sceneInputs: SceneInputs = { texture: milkdrop.texture, waveform: createWaveformHistory().texture };
+const scenes = createSceneManager({
+  root: scene,
+  initial: config.scene,
+  createScene: (name) => sceneFactory(name)(sceneInputs, config),
+  onSceneChange: status.setScene,
+});
+const curtain = createCurtain();
+camera.add(curtain.mesh);
 const hud = createHud(config.showHud);
 camera.add(hud.mesh);
 enableDragLook(canvas, camera);
@@ -38,19 +48,6 @@ enableDragLook(canvas, camera);
 const silence = silentFrame();
 let audio: AudioFrame = silence;
 let pendingPreset: PresetMessage | null = null;
-let presetName = "Waiting for a preset";
-let relayConnected = false;
-let sourceConnected = false;
-
-function linkStatus(): string {
-  if (!relayConnected) return "Relay not reachable";
-  if (!sourceConnected) return "Waiting for Cider";
-  return "Live from Cider";
-}
-
-function showStatus() {
-  statusLine.textContent = `${linkStatus()} · ${presetName}`;
-}
 
 const link = connectLink({
   onAudio: (frame) => {
@@ -60,18 +57,15 @@ const link = connectLink({
     pendingPreset = message;
   },
   onSource: (connected) => {
-    sourceConnected = connected;
     if (!connected) audio = silence;
-    showStatus();
+    status.setSource(connected);
   },
-  onRelay: (connected) => {
-    relayConnected = connected;
-    showStatus();
-  },
+  onRelay: status.setRelay,
 });
 
 function perform(action: Action) {
   if (action === "toggleHud") hud.toggle();
+  else if (action === "nextScene") scenes.next();
   else link.sendIntent(action);
 }
 
@@ -80,34 +74,23 @@ function applyPendingPreset() {
   const { name, blend, preset } = pendingPreset;
   pendingPreset = null;
   milkdrop.load(preset, blend);
-  presetName = name;
-  showStatus();
-}
-
-let previousPads = EMPTY_PADS;
-let framesSinceRefresh = 0;
-let lastRefresh = performance.now();
-let framesPerSecond = 0;
-
-function measureFrameRate(now: number) {
-  framesSinceRefresh += 1;
-  const elapsed = now - lastRefresh;
-  if (elapsed < FPS_REFRESH_MS) return;
-  framesPerSecond = Math.round((framesSinceRefresh * 1000) / elapsed);
-  framesSinceRefresh = 0;
-  lastRefresh = now;
-  // Readable over remote debugging, where the in-headset panel cannot be seen.
-  statusLine.dataset.fps = String(framesPerSecond);
-  statusLine.dataset.presenting = String(renderer.xr.isPresenting);
+  status.setPreset(name);
 }
 
 function hudDetail(): string {
   const mode = config.copyMode ? "copy" : "shared";
-  return `${linkStatus()} · ${framesPerSecond} fps · ${config.resolution}px ${mode}`;
+  return `${status.linkStatus()} · ${status.framesPerSecond()} fps · ${config.resolution}px ${mode}`;
 }
+
+const pageStart = performance.now();
+let previousFrame = pageStart;
+let previousPads = EMPTY_PADS;
+const head = new THREE.Vector3();
 
 renderer.setAnimationLoop(() => {
   const now = performance.now();
+  const delta = (now - previousFrame) / 1000;
+  previousFrame = now;
   const session = renderer.xr.getSession();
   const pads = session ? snapshotPads(session.inputSources) : EMPTY_PADS;
   actionsFor(previousPads, pads).forEach(perform);
@@ -115,9 +98,12 @@ renderer.setAnimationLoop(() => {
 
   applyPendingPreset();
   milkdrop.render(audio);
-  measureFrameRate(now);
-  dome.follow(camera);
-  hud.update({ title: presetName, detail: hudDetail() });
+  status.countFrame(now, renderer.xr.isPresenting);
+  // While presenting, three.js moves this camera to the headset's pose, so it is the head either way.
+  camera.getWorldPosition(head);
+  scenes.update({ seconds: (now - pageStart) / 1000, delta, levels: milkdrop.levels(), head });
+  curtain.setBrightness(scenes.brightness());
+  hud.update({ title: status.presetName(), detail: hudDetail() });
   renderer.render(scene, camera);
 });
 
@@ -132,6 +118,3 @@ window.addEventListener("resize", () => {
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
-
-showStatus();
-

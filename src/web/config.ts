@@ -1,3 +1,5 @@
+import { TUNNEL_SPEEDS, isSceneName, type SceneName, type TunnelSpeed } from "./scenes/types";
+
 /** Page options, set through the URL query. */
 export interface Config {
   /** Butterchurn render size in pixels (square). */
@@ -10,6 +12,12 @@ export interface Config {
   copyMode: boolean;
   /** Start with the info panel showing. */
   showHud: boolean;
+  /** The scene the page starts in. */
+  scene: SceneName;
+  /** Move to the next scene when the song changes. */
+  autoScene: boolean;
+  /** How fast the tunnel scrolls towards the viewer. */
+  tunnelSpeed: TunnelSpeed;
 }
 
 export const DEFAULT_CONFIG: Readonly<Config> = Object.freeze({
@@ -19,6 +27,9 @@ export const DEFAULT_CONFIG: Readonly<Config> = Object.freeze({
   tilesDown: 2,
   copyMode: false,
   showHud: false,
+  scene: "dome",
+  autoScene: true,
+  tunnelSpeed: "slow",
 });
 
 const MIN_RESOLUTION = 512;
@@ -42,6 +53,15 @@ function readTiles(value: string | null): Pick<Config, "tilesAcross" | "tilesDow
   return { tilesAcross: across + (across % 2), tilesDown: down };
 }
 
+function readScene(value: string | null): SceneName {
+  return isSceneName(value) ? value : DEFAULT_CONFIG.scene;
+}
+
+function readTunnelSpeed(value: string | null): TunnelSpeed {
+  const known = TUNNEL_SPEEDS.find((speed) => speed === value);
+  return known ?? DEFAULT_CONFIG.tunnelSpeed;
+}
+
 export function parseConfig(search: string): Config {
   const params = new URLSearchParams(search);
   return {
@@ -49,5 +69,8 @@ export function parseConfig(search: string): Config {
     ...readTiles(params.get("tiles")),
     copyMode: params.get("copy") === "1",
     showHud: params.get("hud") === "1",
+    scene: readScene(params.get("scene")),
+    autoScene: params.get("auto") !== "0",
+    tunnelSpeed: readTunnelSpeed(params.get("tunnel")),
   };
 }

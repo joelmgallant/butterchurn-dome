@@ -1,7 +1,7 @@
 import type { Intent } from "../protocol/protocol";
 
-/** What an input asks for: a request for Cider's cycler, or the local info panel. */
-export type Action = Intent | "toggleHud";
+/** What an input asks for: a request for Cider's cycler, or something the headset decides itself. */
+export type Action = Intent | "toggleHud" | "nextScene";
 
 /** Pressed state of each controller's buttons, indexed as in the xr-standard gamepad mapping. */
 export interface PadSnapshot {
@@ -22,6 +22,7 @@ const BINDINGS: readonly { hand: Hand; button: number; action: Action }[] = [
   { hand: "right", button: TRIGGER, action: "random" },
   { hand: "right", button: UPPER_FACE_BUTTON, action: "prev" },
   { hand: "left", button: LOWER_FACE_BUTTON, action: "toggleHud" },
+  { hand: "left", button: UPPER_FACE_BUTTON, action: "nextScene" },
 ];
 
 /** Actions for buttons that went down between two snapshots, each action at most once. */
@@ -48,6 +49,7 @@ const KEYS: Readonly<Record<string, Action>> = {
   p: "prev",
   arrowleft: "prev",
   h: "toggleHud",
+  s: "nextScene",
 };
 
 /** Flat-page keyboard mapping. */

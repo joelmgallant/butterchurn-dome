@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { SceneFactory } from "./types";
 
 const RADIUS = 10;
 
@@ -23,7 +24,7 @@ const FRAGMENT_SHADER = /* glsl */ `
 `;
 
 /** A sphere seen from inside, textured with the MilkDrop frame. */
-export function createDome(texture: THREE.Texture, tilesAcross: number, tilesDown: number) {
+export const createDomeScene: SceneFactory = ({ texture }, { tilesAcross, tilesDown }) => {
   const material = new THREE.ShaderMaterial({
     uniforms: { map: { value: texture }, tiles: { value: new THREE.Vector2(tilesAcross, tilesDown) } },
     vertexShader: VERTEX_SHADER,
@@ -32,17 +33,21 @@ export function createDome(texture: THREE.Texture, tilesAcross: number, tilesDow
     depthTest: false,
     depthWrite: false,
   });
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(RADIUS, 64, 48), material);
+  const geometry = new THREE.SphereGeometry(RADIUS, 64, 48);
+  const mesh = new THREE.Mesh(geometry, material);
   mesh.frustumCulled = false;
   mesh.renderOrder = -1;
-  const headPosition = new THREE.Vector3();
 
   return {
-    mesh,
+    name: "dome",
+    object: mesh,
     /** Keep the dome centred on the viewer so it reads as infinitely far away. */
-    follow(camera: THREE.Camera) {
-      camera.getWorldPosition(headPosition);
-      mesh.position.copy(headPosition);
+    update({ head }) {
+      mesh.position.copy(head);
+    },
+    dispose() {
+      geometry.dispose();
+      material.dispose();
     },
   };
-}
+};

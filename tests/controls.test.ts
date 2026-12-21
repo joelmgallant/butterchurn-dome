@@ -17,6 +17,10 @@ describe("actionsFor", () => {
     expect(actionsFor(EMPTY_PADS, pads([4], []))).toEqual(["toggleHud"]);
   });
 
+  it("maps left Y to the next scene", () => {
+    expect(actionsFor(EMPTY_PADS, pads([5], []))).toEqual(["nextScene"]);
+  });
+
   it("fires on press only, not while held or on release", () => {
     const held = pads([], [4]);
     expect(actionsFor(held, held)).toEqual([]);
@@ -28,7 +32,7 @@ describe("actionsFor", () => {
   });
 
   it("ignores buttons with no mapping", () => {
-    expect(actionsFor(EMPTY_PADS, pads([0, 1, 5], [1, 3]))).toEqual([]);
+    expect(actionsFor(EMPTY_PADS, pads([0, 1, 2, 3], [1, 2, 3]))).toEqual([]);
   });
 });
 
@@ -39,6 +43,8 @@ describe("keyAction", () => {
     expect(keyAction("P")).toBe("prev");
     expect(keyAction("ArrowLeft")).toBe("prev");
     expect(keyAction("h")).toBe("toggleHud");
+    expect(keyAction("s")).toBe("nextScene");
+    expect(keyAction("S")).toBe("nextScene");
     expect(keyAction("q")).toBeNull();
   });
 });
