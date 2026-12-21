@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_PADS, actionsFor, keyAction, type PadSnapshot } from "../src/web/controls";
+import { EMPTY_PADS, actionsFor, keyAction, keyPressAction, type PadSnapshot } from "../src/web/controls";
 
 function pads(left: number[], right: number[]): PadSnapshot {
   const pressed = (indices: number[]) => Array.from({ length: 6 }, (_, index) => indices.includes(index));
@@ -46,5 +46,29 @@ describe("keyAction", () => {
     expect(keyAction("s")).toBe("nextScene");
     expect(keyAction("S")).toBe("nextScene");
     expect(keyAction("q")).toBeNull();
+  });
+});
+
+describe("keyPressAction", () => {
+  const press = { key: "s", repeat: false, ctrlKey: false, metaKey: false, altKey: false };
+
+  it("maps a plain key press like keyAction", () => {
+    expect(keyPressAction(press)).toBe("nextScene");
+    expect(keyPressAction({ ...press, key: "n" })).toBe("random");
+    expect(keyPressAction({ ...press, key: "q" })).toBeNull();
+  });
+
+  it("steps one scene for a held key, not one per key repeat", () => {
+    expect(keyPressAction({ ...press, repeat: true })).toBeNull();
+  });
+
+  it("still repeats the preset keys while held, as before", () => {
+    expect(keyPressAction({ ...press, key: "n", repeat: true })).toBe("random");
+  });
+
+  it("leaves browser shortcuts such as Ctrl+S and Cmd+S alone", () => {
+    expect(keyPressAction({ ...press, ctrlKey: true })).toBeNull();
+    expect(keyPressAction({ ...press, metaKey: true })).toBeNull();
+    expect(keyPressAction({ ...press, altKey: true })).toBeNull();
   });
 });

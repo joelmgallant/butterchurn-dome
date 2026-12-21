@@ -4,7 +4,7 @@
 // not in the scene the query asks for, or a next-scene request does not reach the next scene.
 // Then it checks the scene change on a song change: with it and, under auto=0, without it.
 //
-//   npm run build && npm run check-page                       # the default views
+//   npm run build && npm run check-page                       # every scene, shared and copy
 //   npm run check-page -- "scene=tunnel" "scene=terrain&copy=1"
 //
 // Screenshots land in artifacts/ (not committed). Without a GPU, set DOME_SOFTWARE_GL=1.
@@ -14,7 +14,12 @@ import puppeteer from "puppeteer";
 
 const PORT = process.env.CHECK_PORT ?? "7399";
 const BASE = `http://127.0.0.1:${PORT}/`;
-const QUERIES = process.argv.slice(2).length > 0 ? process.argv.slice(2) : ["res=1024", "res=1024&copy=1"];
+// The default views: every scene with the shared GL context, and again in copy mode, since a
+// scene must work with both kinds of MilkDrop texture.
+const NEW_SCENES = ["tunnel", "particles", "terrain", "shards"];
+const SCENE_VIEWS = ["res=1024", ...NEW_SCENES.map((scene) => `res=1024&scene=${scene}`)];
+const DEFAULT_QUERIES = [...SCENE_VIEWS, ...SCENE_VIEWS.map((view) => `${view}&copy=1`)];
+const QUERIES = process.argv.slice(2).length > 0 ? process.argv.slice(2) : DEFAULT_QUERIES;
 const GL_FLAGS = process.env.DOME_SOFTWARE_GL
   ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
   : ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"];
@@ -48,10 +53,10 @@ function startChild(script) {
 }
 
 /**
- * Reads the picture right after a frame is drawn; true when every sampled pixel is black. It
- * reads the whole frame and looks at every fourth pixel each way: scenes such as the particle
- * cloud and the shards are black between their parts, so a handful of sample points could all
- * miss a picture that is there.
+ * Reads the picture right after a frame is drawn; true when under 1% of it is lit. It reads
+ * the whole frame and looks at every fourth pixel each way: scenes such as the particle cloud
+ * and the shards are black between their parts, so a handful of sample points could all miss a
+ * picture that is there, and a stray lit pixel or a sliver should not count as a picture.
  */
 const IS_BLACK = `new Promise((resolve) => requestAnimationFrame(() => {
   const gl = document.querySelector("#view").getContext("webgl2");
@@ -60,13 +65,15 @@ const IS_BLACK = `new Promise((resolve) => requestAnimationFrame(() => {
   const pixels = new Uint8Array(width * height * 4);
   gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
   let lit = 0;
+  let sampled = 0;
   for (let y = 0; y < height; y += 4) {
     for (let x = 0; x < width; x += 4) {
       const at = (y * width + x) * 4;
+      sampled += 1;
       if (pixels[at] + pixels[at + 1] + pixels[at + 2] > 24) lit += 1;
     }
   }
-  resolve(lit === 0);
+  resolve(lit < sampled / 100);
 }))`;
 
 /** The scene a query starts in: an unknown or missing name means the dome. */

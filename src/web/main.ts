@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { VRButton } from "three/addons/webxr/VRButton.js";
 import { silentFrame, type AudioFrame, type PresetMessage } from "../protocol/protocol";
 import { parseConfig } from "./config";
-import { EMPTY_PADS, actionsFor, keyAction, snapshotPads, type Action } from "./controls";
+import { EMPTY_PADS, actionsFor, keyPressAction, snapshotPads, type Action } from "./controls";
 import { createCurtain } from "./curtain";
 import { createHud } from "./hud";
 import { connectLink } from "./link";
@@ -112,7 +112,7 @@ renderer.setAnimationLoop(() => {
 });
 
 window.addEventListener("keydown", (event) => {
-  const action = keyAction(event.key);
+  const action = keyPressAction(event);
   if (action) perform(action);
 });
 
