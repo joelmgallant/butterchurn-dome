@@ -18,7 +18,7 @@ Already in place on this branch: the vendored Butterchurn build with `getAudioLe
 - Success criteria: the page looks the same as before with `scene=dome`; pressing `S` runs
   a transition (with only the dome registered it fades out and back).
 - Tests: scene manager reducer, URL options, controller and key mapping.
-- Status: Not started
+- Status: Done
 
 ## Stage 2: Tunnel
 
