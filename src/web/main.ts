@@ -32,7 +32,8 @@ scene.add(camera);
 const milkdrop = config.copyMode
   ? createCopyMilkdrop(config.resolution)
   : createSharedMilkdrop(renderer, config.resolution);
-const sceneInputs: SceneInputs = { texture: milkdrop.texture, waveform: createWaveformHistory().texture };
+const waveformHistory = createWaveformHistory();
+const sceneInputs: SceneInputs = { texture: milkdrop.texture, waveform: waveformHistory.texture };
 const scenes = createSceneManager({
   root: scene,
   initial: config.scene,
@@ -98,6 +99,7 @@ renderer.setAnimationLoop(() => {
 
   applyPendingPreset();
   milkdrop.render(audio);
+  waveformHistory.push(audio.mono);
   status.countFrame(now, renderer.xr.isPresenting);
   // While presenting, three.js moves this camera to the headset's pose, so it is the head either way.
   camera.getWorldPosition(head);
