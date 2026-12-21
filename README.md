@@ -9,23 +9,39 @@ Design: [docs/superpowers/specs/2026-12-21-butterchurn-dome-design.md](docs/supe
 ## Run it
 
 ```sh
-npm install
-npm run build
-npm start          # relay and page on http://127.0.0.1:7333
+npm install     # once
+dome            # build, start the relay, link the headset, open the page
 ```
+
+`dome` is `scripts/dome.sh` (also `npm run dome`, or the wrapper at `~/dotfiles/bin/dome`).
+It leaves the relay running in the background on http://127.0.0.1:7333.
+
+| Command | What it does |
+|---|---|
+| `dome` | build the page, start the relay if needed, link the headset over ADB, open the page in the Quest browser |
+| `dome headset` | only relink the headset and reopen the page |
+| `dome status` | relay and headset link state |
+| `dome logs` | follow the relay log |
+| `dome stop` | stop the relay |
+| `dome "hud=1&res=2048"` | same as `dome`, with URL parameters for the page |
 
 Then give it a source, one of:
 
-- **Cider**: install the Butterchurn+ plugin from its `headset-broadcast` branch
-  (`yarn install-local`, restart Cider), turn on **Broadcast to headset** in the plugin
+- **Cider**: the Butterchurn+ plugin from its `headset-broadcast` branch
+  (`yarn install-local`, restart Cider). Turn on **Broadcast to headset** in the plugin
   settings and start the visualizer.
 - **No Cider**: `npm run fake` sends a synthetic beat and stock presets.
 
-And open the page:
+On the headset, press **Enter VR**. On the desktop, open http://localhost:7333: drag to
+look, `N` next, `P` previous, `H` info panel.
 
-- **Desktop**: http://localhost:7333. Drag to look, `N` next, `P` previous, `H` info panel.
-- **Quest**: connect the headset over ADB, then `npm run headset`. It forwards the port,
-  opens the page in the Quest browser, and you press **Enter VR**.
+### The headset link
+
+The page reaches the relay through `adb reverse`, so the headset needs an ADB link:
+
+- Plug the headset in once after each headset reboot and run `dome`. It also brings up
+  Wi-Fi ADB, so the cable can come out afterwards.
+- If the visuals freeze on one preset, the link dropped. Run `dome headset`.
 
 ## Headset controls
 

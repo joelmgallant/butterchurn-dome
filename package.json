@@ -5,11 +5,12 @@
   "type": "module",
   "description": "MilkDrop surround dome for Quest 3 (WebXR), fed by the Butterchurn+ Cider plugin",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "dome": "sh scripts/dome.sh",
+    "headset": "sh scripts/dome.sh headset",
     "start": "tsx src/relay/main.ts",
+    "build": "tsc --noEmit && vite build",
+    "dev": "vite",
     "fake": "tsx src/dev/fake-source.ts",
-    "headset": "sh scripts/headset.sh",
     "sync-butterchurn": "sh scripts/sync-butterchurn.sh",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
