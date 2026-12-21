@@ -4,6 +4,7 @@ import {
   type PresetMessage,
   type Role,
   type SourceStatusMessage,
+  type TrackMessage,
 } from "../protocol/protocol";
 
 /** The part of a WebSocket the hub needs. */
@@ -65,6 +66,12 @@ export function createHub() {
       if (role === "source" && client === source && message.type === "preset") {
         lastPreset = message;
         toViewers(text);
+      } else if (role === "source" && client === source && message.type === "track") {
+        // A song change is a moment, not a state, so it is never kept for viewers that join
+        // later. The parsed message goes out, not the text that came in: it has no fields, so
+        // nothing the source added rides along unvalidated.
+        const track: TrackMessage = message;
+        toViewers(JSON.stringify(track));
       } else if (role === "viewer" && viewers.has(client) && message.type === "intent") {
         source?.send(text);
       }
