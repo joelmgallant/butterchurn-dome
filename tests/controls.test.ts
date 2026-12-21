@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+import { EMPTY_PADS, actionsFor, keyAction, type PadSnapshot } from "../src/web/controls";
+
+function pads(left: number[], right: number[]): PadSnapshot {
+  const pressed = (indices: number[]) => Array.from({ length: 6 }, (_, index) => indices.includes(index));
+  return { left: pressed(left), right: pressed(right) };
+}
+
+describe("actionsFor", () => {
+  it("maps right A and right trigger to next", () => {
+    expect(actionsFor(EMPTY_PADS, pads([], [4]))).toEqual(["random"]);
+    expect(actionsFor(EMPTY_PADS, pads([], [0]))).toEqual(["random"]);
+  });
+
+  it("maps right B to previous and left X to the info panel", () => {
+    expect(actionsFor(EMPTY_PADS, pads([], [5]))).toEqual(["prev"]);
+    expect(actionsFor(EMPTY_PADS, pads([4], []))).toEqual(["toggleHud"]);
+  });
+
+  it("fires on press only, not while held or on release", () => {
+    const held = pads([], [4]);
+    expect(actionsFor(held, held)).toEqual([]);
+    expect(actionsFor(held, EMPTY_PADS)).toEqual([]);
+  });
+
+  it("fires once when A and the trigger go down together", () => {
+    expect(actionsFor(EMPTY_PADS, pads([], [0, 4]))).toEqual(["random"]);
+  });
+
+  it("ignores buttons with no mapping", () => {
+    expect(actionsFor(EMPTY_PADS, pads([0, 1, 5], [1, 3]))).toEqual([]);
+  });
+});
+
+describe("keyAction", () => {
+  it("maps the flat-page keys", () => {
+    expect(keyAction("n")).toBe("random");
+    expect(keyAction("ArrowRight")).toBe("random");
+    expect(keyAction("P")).toBe("prev");
+    expect(keyAction("ArrowLeft")).toBe("prev");
+    expect(keyAction("h")).toBe("toggleHud");
+    expect(keyAction("q")).toBeNull();
+  });
+});
