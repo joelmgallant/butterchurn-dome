@@ -47,5 +47,7 @@ Spec: `docs/superpowers/specs/2026-12-21-butterchurn-dome-design.md`
   Quest 3 as a secure context, reports immersive VR as supported, shows "Live from Cider"
   with real presets (so the plugin works inside Cider), and holds 72 fps in the flat view at
   2048 px in shared mode with no GL errors.
-- Still open: entering VR (the request stays pending until someone wearing the headset
-  accepts it), immersive frame rate in both modes, controls, comfort.
+- 2026-12-21, Joel in the headset: the immersive session works at the default 2048 px in
+  shared mode. Frame rate is close to 90 fps but not constant.
+- Still open: holding 90 fps (try `res=1536`, compare `copy=1`, check which presets dip),
+  controls, comfort.
