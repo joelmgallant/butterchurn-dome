@@ -42,4 +42,10 @@ Spec: `docs/superpowers/specs/2026-12-21-butterchurn-dome-design.md`
 - Goal: run on the Quest 3 with Cider as the source.
 - Success criteria: steady frame rate at the default resolution; controls work.
 - Tests: manual, on the headset.
-- Status: Not started
+- Status: In progress
+- Done 2026-12-21, remotely over ADB and the browser's debug port: the page loads on the
+  Quest 3 as a secure context, reports immersive VR as supported, shows "Live from Cider"
+  with real presets (so the plugin works inside Cider), and holds 72 fps in the flat view at
+  2048 px in shared mode with no GL errors.
+- Still open: entering VR (the request stays pending until someone wearing the headset
+  accepts it), immersive frame rate in both modes, controls, comfort.

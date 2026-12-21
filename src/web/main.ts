@@ -97,6 +97,9 @@ function measureFrameRate(now: number) {
   framesPerSecond = Math.round((framesSinceRefresh * 1000) / elapsed);
   framesSinceRefresh = 0;
   lastRefresh = now;
+  // Readable over remote debugging, where the in-headset panel cannot be seen.
+  statusLine.dataset.fps = String(framesPerSecond);
+  statusLine.dataset.presenting = String(renderer.xr.isPresenting);
 }
 
 function hudDetail(): string {
