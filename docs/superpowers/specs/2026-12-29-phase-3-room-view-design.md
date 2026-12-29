@@ -149,3 +149,12 @@ Hand tracking, particles that land on real surfaces (room planes or meshes), hid
 particles behind real objects (depth), a standalone mode with no Mac, a scene picker menu,
 and the open gaps from earlier phases (extra image textures, Quest browser tab pile-up,
 splitting the plugin's controller). They stay on the list for later.
+
+## Sign-off
+
+2026-12-29: Joel ran the build on the Quest 3 with Cider as the source and signed it off
+("it's great"). Frame rate was judged by eye in the headset. The `npm run fps-log` record
+per scene was not taken: the one attempt logged nothing, most likely because two dome tabs
+were open in the Quest browser and the logger watched the one not in use. Scene placement
+after the move to `local-floor`, and the fountain's footing on the real floor, were not
+asked about separately. Particle counts and motion constants are still the first guesses.
