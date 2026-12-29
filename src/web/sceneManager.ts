@@ -131,6 +131,15 @@ export function createSceneManager(options: SceneManagerOptions) {
     brightness: (): number => brightness(state),
     request: (scene: SceneName) => apply({ type: "request", scene }),
     next: () => apply({ type: "next" }),
+    /**
+     * Attaches the scene being drawn afresh, which is what its anchor watches for: on its next
+     * update it is placed again from where the viewer is then. For when the viewer's pose has
+     * jumped without a scene change, as it does when a headset session starts or ends.
+     */
+    placeAgain() {
+      root.remove(attached.object);
+      root.add(attached.object);
+    },
     /** Call when the source reports a new song. */
     trackChanged() {
       const event = eventForTrack(autoScene);

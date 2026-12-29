@@ -19,17 +19,18 @@ function run(state: TransitionState, ...events: TransitionEvent[]): TransitionSt
   return events.reduce(reduce, state);
 }
 
+const LAST_SCENE = SCENE_NAMES[SCENE_NAMES.length - 1];
+
 describe("nextScene", () => {
-  it("names the five scenes", () => {
-    expect([...SCENE_NAMES].sort()).toEqual(["dome", "particles", "shards", "terrain", "tunnel"]);
+  it("lists the scenes in the order the next-scene control steps through them", () => {
+    expect(SCENE_NAMES).toEqual(["dome", "tunnel", "particles", "shards", "terrain", "orb", "fountain", "vortex"]);
   });
 
-  it("steps through dome, tunnel, particles, shards, terrain and wraps round", () => {
-    expect(nextScene("dome")).toBe("tunnel");
-    expect(nextScene("tunnel")).toBe("particles");
-    expect(nextScene("particles")).toBe("shards");
-    expect(nextScene("shards")).toBe("terrain");
-    expect(nextScene("terrain")).toBe("dome");
+  it("steps from each scene to the one after it and wraps round from the last to the first", () => {
+    SCENE_NAMES.forEach((name, index) => {
+      expect(nextScene(name)).toBe(SCENE_NAMES[(index + 1) % SCENE_NAMES.length]);
+    });
+    expect(nextScene(LAST_SCENE)).toBe("dome");
   });
 });
 
@@ -69,7 +70,7 @@ describe("reduce", () => {
   });
 
   it("treats next as a request for the scene after the target", () => {
-    expect(run(idleAt("terrain"), NEXT)).toMatchObject({ current: "terrain", target: "dome", phase: "fadingOut" });
+    expect(run(idleAt(LAST_SCENE), NEXT)).toMatchObject({ current: LAST_SCENE, target: "dome", phase: "fadingOut" });
     expect(run(idleAt("dome"), NEXT, NEXT)).toMatchObject({ current: "dome", target: "particles" });
   });
 
@@ -130,6 +131,8 @@ describe("createSceneManager", () => {
     delta,
     levels: { bass: 1, mid: 1, treble: 1 },
     head: new THREE.Vector3(),
+    forward: new THREE.Vector3(0, 0, -1),
+    room: 0,
   });
 
   function setUp(initial: SceneName) {
@@ -177,6 +180,31 @@ describe("createSceneManager", () => {
     expect(created).toEqual(["dome", "tunnel"]);
     expect(changes).toEqual(["dome", "tunnel"]);
     expect(updated).toEqual(["dome", "tunnel"]);
+  });
+
+  it("can attach the scene being drawn afresh, so it is placed again where the viewer now is", () => {
+    const { root, created, changes, manager } = setUp("orb");
+    const orbObject = root.children[0];
+    let timesAttached = 0;
+    orbObject.addEventListener("added", () => {
+      timesAttached += 1;
+    });
+    manager.placeAgain();
+    expect(timesAttached).toBe(1);
+    expect(root.children).toEqual([orbObject]);
+    expect(created).toEqual(["orb"]);
+    expect(changes).toEqual(["orb"]);
+    expect(manager.brightness()).toBe(1);
+  });
+
+  it("places the scene that is showing, not the one being headed for, when asked mid-change", () => {
+    const { root, manager } = setUp("dome");
+    const domeObject = root.children[0];
+    manager.next();
+    manager.update(frame(0.25));
+    manager.placeAgain();
+    expect(root.children).toEqual([domeObject]);
+    expect(manager.brightness()).toBeCloseTo(0.5);
   });
 
   it("creates each scene once and reuses it", () => {

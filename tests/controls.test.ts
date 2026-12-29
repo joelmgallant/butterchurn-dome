@@ -21,6 +21,15 @@ describe("actionsFor", () => {
     expect(actionsFor(EMPTY_PADS, pads([5], []))).toEqual(["nextScene"]);
   });
 
+  it("maps the left trigger to the room toggle", () => {
+    expect(actionsFor(EMPTY_PADS, pads([0], []))).toEqual(["toggleRoom"]);
+  });
+
+  it("toggles the room once for a trigger that stays held", () => {
+    const held = pads([0], []);
+    expect(actionsFor(held, held)).toEqual([]);
+  });
+
   it("fires on press only, not while held or on release", () => {
     const held = pads([], [4]);
     expect(actionsFor(held, held)).toEqual([]);
@@ -32,7 +41,7 @@ describe("actionsFor", () => {
   });
 
   it("ignores buttons with no mapping", () => {
-    expect(actionsFor(EMPTY_PADS, pads([0, 1, 2, 3], [1, 2, 3]))).toEqual([]);
+    expect(actionsFor(EMPTY_PADS, pads([1, 2, 3], [1, 2, 3]))).toEqual([]);
   });
 });
 
@@ -45,6 +54,8 @@ describe("keyAction", () => {
     expect(keyAction("h")).toBe("toggleHud");
     expect(keyAction("s")).toBe("nextScene");
     expect(keyAction("S")).toBe("nextScene");
+    expect(keyAction("r")).toBe("toggleRoom");
+    expect(keyAction("R")).toBe("toggleRoom");
     expect(keyAction("q")).toBeNull();
   });
 });
@@ -60,6 +71,11 @@ describe("keyPressAction", () => {
 
   it("steps one scene for a held key, not one per key repeat", () => {
     expect(keyPressAction({ ...press, repeat: true })).toBeNull();
+  });
+
+  it("toggles the room once for a held key, not back and forth with every key repeat", () => {
+    expect(keyPressAction({ ...press, key: "r" })).toBe("toggleRoom");
+    expect(keyPressAction({ ...press, key: "r", repeat: true })).toBeNull();
   });
 
   it("still repeats the preset keys while held, as before", () => {

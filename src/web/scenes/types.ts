@@ -1,7 +1,7 @@
 import type * as THREE from "three";
 
 /** Every scene, in the order the next-scene control steps through them. */
-export const SCENE_NAMES = ["dome", "tunnel", "particles", "shards", "terrain"] as const;
+export const SCENE_NAMES = ["dome", "tunnel", "particles", "shards", "terrain", "orb", "fountain", "vortex"] as const;
 export type SceneName = (typeof SCENE_NAMES)[number];
 
 export function isSceneName(value: unknown): value is SceneName {
@@ -39,6 +39,10 @@ export interface FrameInfo {
   levels: AudioLevels;
   /** Viewer position in world space. */
   head: THREE.Vector3;
+  /** Horizontal unit vector the viewer is facing. */
+  forward: THREE.Vector3;
+  /** How much of the real room shows: 0 is full VR (black behind the scene), 1 is the room. */
+  room: number;
 }
 
 /**

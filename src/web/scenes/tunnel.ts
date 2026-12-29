@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { ROOM_ALPHA_GLSL, showRoomThrough } from "./roomAlpha";
 import { smoothLevel } from "./smoothing";
 import { BASS_SMOOTHING_SECONDS, advanceScroll, tunnelSpeed } from "./tunnelMotion";
 import type { SceneFactory } from "./types";
@@ -31,20 +32,24 @@ const VERTEX_SHADER = /* glsl */ `
 // The frame is mirror-tiled both ways (a triangle wave), so tiles always meet on matching edges
 // and the lookup never leaves 0..1. Butterchurn's output is already display-encoded, so it
 // passes through as is. The tube is centred on the viewer, so the distance along it is the
-// distance from the viewer, and the walls dim to black long before the open ends.
+// distance from the viewer, and the walls dim to black long before the open ends. With the
+// room showing, that black is where the room comes through.
 const FRAGMENT_SHADER = /* glsl */ `
   uniform sampler2D map;
   uniform float tilesAround;
   uniform float tileLength;
   uniform float scroll;
   uniform vec2 fadeRange;
+  uniform float room;
   varying float vAround;
   varying float vAlong;
+  ${ROOM_ALPHA_GLSL}
   void main() {
     vec2 tiled = vec2(vAround * tilesAround, (vAlong - scroll) / tileLength);
     vec2 mirrored = 1.0 - abs(1.0 - mod(tiled, 2.0));
     float nearness = 1.0 - smoothstep(fadeRange.x, fadeRange.y, abs(vAlong));
-    gl_FragColor = vec4(texture2D(map, mirrored).rgb * nearness * nearness, 1.0);
+    vec3 colour = texture2D(map, mirrored).rgb * nearness * nearness;
+    gl_FragColor = vec4(colour, roomAlpha(colour, room));
   }
 `;
 
@@ -60,6 +65,7 @@ export const createTunnelScene: SceneFactory = ({ texture }, { tunnelSpeed: spee
       tileLength: { value: TILE_LENGTH },
       scroll: { value: 0 },
       fadeRange: { value: new THREE.Vector2(FADE_START, FADE_END) },
+      room: { value: 0 },
     },
     vertexShader: VERTEX_SHADER,
     fragmentShader: FRAGMENT_SHADER,
@@ -83,8 +89,9 @@ export const createTunnelScene: SceneFactory = ({ texture }, { tunnelSpeed: spee
      * Keeps the viewer on the axis, so no wall or end can ever be reached, and moves the walls.
      * The offset is accumulated, so a change in bass changes the speed and never the position.
      */
-    update({ head, delta, levels }) {
+    update({ head, delta, levels, room }) {
       mesh.position.copy(head);
+      showRoomThrough(material, room);
       smoothedBass = smoothLevel(smoothedBass, levels.bass, delta, BASS_SMOOTHING_SECONDS);
       scroll = advanceScroll(scroll, tunnelSpeed(speedSetting, smoothedBass), delta, SCROLL_PERIOD);
       material.uniforms.scroll.value = scroll;

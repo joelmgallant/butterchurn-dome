@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { OLDEST_ROW_V } from "../waveformRing";
 import { createAnchor } from "./anchor";
 import { createDomeMesh } from "./dome";
+import { ROOM_ALPHA_GLSL } from "./roomAlpha";
 import { GROUND_DROP_M, TERRAIN_RINGS, TERRAIN_SPOKES, buildTerrainDisc } from "./terrainLayout";
 import type { SceneFactory } from "./types";
 
@@ -61,15 +62,19 @@ const VERTEX_SHADER = /* glsl */ `
 `;
 
 // The frame is mirror-tiled as on the dome and written out as it is: Butterchurn's output is
-// already display-encoded. Alpha only thins the rim, so the disc never ends on a hard line.
+// already display-encoded. Alpha thins the rim, so the disc never ends on a hard line, and
+// with the room showing it thins the dark parts of the ground too.
 const FRAGMENT_SHADER = /* glsl */ `
   uniform sampler2D map;
+  uniform float room;
   varying vec2 vSkin;
   varying float vShade;
   varying float vFade;
+  ${ROOM_ALPHA_GLSL}
   void main() {
     vec2 mirrored = 1.0 - abs(1.0 - mod(vSkin, 2.0));
-    gl_FragColor = vec4(texture2D(map, mirrored).rgb * vShade, vFade);
+    vec3 colour = texture2D(map, mirrored).rgb * vShade;
+    gl_FragColor = vec4(colour, vFade * roomAlpha(colour, room));
   }
 `;
 
@@ -84,7 +89,12 @@ export const createTerrainScene: SceneFactory = ({ texture, waveform }, { tilesA
   geometry.setAttribute("rowSpacing", new THREE.BufferAttribute(disc.rowSpacings, 1));
   geometry.setIndex(new THREE.BufferAttribute(disc.indices, 1));
   const material = new THREE.ShaderMaterial({
-    uniforms: { map: { value: texture }, waveform: { value: waveform }, newestRow: { value: waveform.offset.y } },
+    uniforms: {
+      map: { value: texture },
+      waveform: { value: waveform },
+      newestRow: { value: waveform.offset.y },
+      room: { value: 0 },
+    },
     vertexShader: VERTEX_SHADER,
     fragmentShader: FRAGMENT_SHADER,
     // Seen only from above, but a tall ridge can show its far side.
@@ -116,6 +126,9 @@ export const createTerrainScene: SceneFactory = ({ texture, waveform }, { tilesA
     update(frame) {
       anchor(frame);
       sky.mesh.position.copy(frame.head);
+      sky.setRoom(frame.room);
+      // The ground is blended already (for its rim), so the room amount is all it needs.
+      material.uniforms.room.value = frame.room;
       // A custom shader does not get the texture's offset applied for it: see waveform.ts.
       material.uniforms.newestRow.value = waveform.offset.y;
     },

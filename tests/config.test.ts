@@ -7,7 +7,7 @@ describe("parseConfig", () => {
   });
 
   it("reads every parameter", () => {
-    expect(parseConfig("?res=1536&tiles=2x1&copy=1&hud=1&scene=shards&auto=0&tunnel=fast")).toEqual({
+    expect(parseConfig("?res=1536&tiles=2x1&copy=1&hud=1&scene=shards&auto=0&tunnel=fast&room=1")).toEqual({
       resolution: 1536,
       tilesAcross: 2,
       tilesDown: 1,
@@ -16,6 +16,7 @@ describe("parseConfig", () => {
       scene: "shards",
       autoScene: false,
       tunnelSpeed: "fast",
+      showRoom: true,
     });
   });
 
@@ -34,12 +35,19 @@ describe("parseConfig", () => {
   });
 
   it("reads each scene name and falls back to the dome for an unknown one", () => {
-    for (const name of ["dome", "tunnel", "particles", "terrain", "shards"]) {
+    for (const name of ["dome", "tunnel", "particles", "terrain", "shards", "orb", "fountain", "vortex"]) {
       expect(parseConfig(`?scene=${name}`).scene).toBe(name);
     }
     expect(parseConfig("?scene=lasers").scene).toBe("dome");
     expect(parseConfig("?scene=Tunnel").scene).toBe("dome");
     expect(parseConfig("?scene=toString").scene).toBe("dome");
+  });
+
+  it("starts in full VR and shows the room from the start only with room=1", () => {
+    expect(DEFAULT_CONFIG.showRoom).toBe(false);
+    expect(parseConfig("?room=1").showRoom).toBe(true);
+    expect(parseConfig("?room=0").showRoom).toBe(false);
+    expect(parseConfig("?room=yes").showRoom).toBe(false);
   });
 
   it("turns the automatic scene change off only with auto=0", () => {

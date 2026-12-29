@@ -1,7 +1,7 @@
 import type { Intent } from "../protocol/protocol";
 
 /** What an input asks for: a request for Cider's cycler, or something the headset decides itself. */
-export type Action = Intent | "toggleHud" | "nextScene";
+export type Action = Intent | "toggleHud" | "nextScene" | "toggleRoom";
 
 /** Pressed state of each controller's buttons, indexed as in the xr-standard gamepad mapping. */
 export interface PadSnapshot {
@@ -23,6 +23,7 @@ const BINDINGS: readonly { hand: Hand; button: number; action: Action }[] = [
   { hand: "right", button: UPPER_FACE_BUTTON, action: "prev" },
   { hand: "left", button: LOWER_FACE_BUTTON, action: "toggleHud" },
   { hand: "left", button: UPPER_FACE_BUTTON, action: "nextScene" },
+  { hand: "left", button: TRIGGER, action: "toggleRoom" },
 ];
 
 /** Actions for buttons that went down between two snapshots, each action at most once. */
@@ -50,6 +51,7 @@ const KEYS: Readonly<Record<string, Action>> = {
   arrowleft: "prev",
   h: "toggleHud",
   s: "nextScene",
+  r: "toggleRoom",
 };
 
 /** Flat-page keyboard mapping. */
@@ -70,9 +72,11 @@ export interface KeyPress {
  * The action for a key going down on the flat page. A key with Ctrl, Cmd or Alt is a browser
  * shortcut (Cmd+S), not ours. A held key repeats, and each repeated next-scene would move the
  * target on again, running through scenes in the dark until the key is let go, so it counts once.
+ * So does the room toggle, which would otherwise flicker in and out for as long as the key is held.
  */
 export function keyPressAction(press: KeyPress): Action | null {
   if (press.ctrlKey || press.metaKey || press.altKey) return null;
   const action = keyAction(press.key);
-  return action === "nextScene" && press.repeat ? null : action;
+  const oncePerPress = action === "nextScene" || action === "toggleRoom";
+  return oncePerPress && press.repeat ? null : action;
 }
