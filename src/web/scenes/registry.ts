@@ -1,4 +1,5 @@
 import { createDomeScene } from "./dome";
+import { createFountainScene } from "./fountain";
 import { createOrbScene } from "./orb";
 import { createParticlesScene } from "./particles";
 import { createShardsScene } from "./shards";
@@ -14,6 +15,7 @@ const FACTORIES: Record<SceneName, SceneFactory> = {
   shards: createShardsScene,
   terrain: createTerrainScene,
   orb: createOrbScene,
+  fountain: createFountainScene,
 };
 
 export function sceneFactory(name: SceneName): SceneFactory {

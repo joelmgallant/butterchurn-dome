@@ -147,7 +147,8 @@ export const ROOM_ALPHA_GLSL: string;       // float roomAlpha(vec3 colour, floa
 - Tests: `tests/fountainLayout.test.ts`, `tests/fountainMotion.test.ts` (at age 0 and at
   the end of the loop the point is at the base height; height is never below the floor;
   more bass gives a higher peak; fade is 1 mid-loop and 0 at the end).
-- Status: Not started
+- Status: Done on the box. Each point's loop is its own flight time, nudged to divide a
+  600 s wrap of the shader's clock so long sessions keep their precision.
 
 ## Stage 5: Vortex
 
