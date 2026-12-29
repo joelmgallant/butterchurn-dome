@@ -1,8 +1,12 @@
 import type { SwarmAudio } from "../swarmMotion";
 import { FORMATION_NAMES, type FormationName } from "../types";
 import { FOUNTAIN_GLSL, fountainCentre, fountainPointDiameter, fountainPosition } from "./fountain";
+import { GALAXY_GLSL, galaxyCentre, galaxyPointDiameter, galaxyPosition } from "./galaxy";
 import { ORB_GLSL, orbCentre, orbPointDiameter, orbPosition } from "./orb";
 import { PARTICLES_GLSL, particlesCentre, particlesPointDiameter, particlesPosition } from "./particles";
+import { RAIN_GLSL, rainCentre, rainPointDiameter, rainPosition } from "./rain";
+import { RIBBONS_GLSL, ribbonsCentre, ribbonsPointDiameter, ribbonsPosition } from "./ribbons";
+import { RING_GLSL, ringCentre, ringPointDiameter, ringPosition } from "./ring";
 import type { PointSeeds } from "./seeds";
 import type { FormationExtras, FormationPoint } from "./shared";
 import { VORTEX_GLSL, vortexCentre, vortexPointDiameter, vortexPosition } from "./vortex";
@@ -35,6 +39,15 @@ export const FORMATIONS: Record<FormationName, Formation> = {
     centre: fountainCentre,
   },
   vortex: { position: vortexPosition, glsl: VORTEX_GLSL, pointDiameter: vortexPointDiameter, centre: vortexCentre },
+  galaxy: { position: galaxyPosition, glsl: GALAXY_GLSL, pointDiameter: galaxyPointDiameter, centre: galaxyCentre },
+  ribbons: {
+    position: ribbonsPosition,
+    glsl: RIBBONS_GLSL,
+    pointDiameter: ribbonsPointDiameter,
+    centre: ribbonsCentre,
+  },
+  rain: { position: rainPosition, glsl: RAIN_GLSL, pointDiameter: rainPointDiameter, centre: rainCentre },
+  ring: { position: ringPosition, glsl: RING_GLSL, pointDiameter: ringPointDiameter, centre: ringCentre },
 };
 
 /** The number the shader knows a formation by. */

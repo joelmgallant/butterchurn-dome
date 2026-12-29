@@ -138,4 +138,13 @@ describe("advanceSwarmFrame", () => {
     expect(onBeat.audio.bass).toBeLessThan(1.3);
     expect(onBeat.beat).toBe(true);
   });
+
+  it("holds the rain back for a moment after a beat, then lets it catch up", () => {
+    const settled = run(RESTING_SWARM_FRAME, 180, 1);
+    expect(settled.rainHeld).toBe(0);
+    let state = advanceSwarmFrame(settled, levels(3), FRAME);
+    for (let frame = 0; frame < 5; frame++) state = advanceSwarmFrame(state, levels(1), FRAME);
+    expect(state.rainHeld).toBeGreaterThan(4 * FRAME);
+    expect(run(state, 180, 1).rainHeld).toBe(0);
+  });
 });

@@ -4,7 +4,7 @@ import type * as THREE from "three";
  * The shapes the one swarm of points can take, in the order they are stepped through. Each is
  * still a scene name; the difference is that a step between two of them flows instead of fading.
  */
-export const FORMATION_NAMES = ["particles", "orb", "fountain", "vortex"] as const;
+export const FORMATION_NAMES = ["particles", "orb", "fountain", "vortex", "galaxy", "ribbons", "rain", "ring"] as const;
 export type FormationName = (typeof FORMATION_NAMES)[number];
 
 export function isFormationName(value: unknown): value is FormationName {

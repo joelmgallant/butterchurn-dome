@@ -114,7 +114,7 @@ interface Config { /* existing */ autoShift: boolean; streaks: boolean }        
 - Tests: one test file per formation (bounds, determinism, its own motion: the galaxy
   turns, a ribbon point stays on its band, a rain point stays in its column and is dark at
   both ends, a ring point keeps its radius), `check-page` covers the new names.
-- Status: Not started
+- Status: Complete
 
 ## Stage 5: Shifting at big moments
 

@@ -33,11 +33,24 @@ const LAST_SCENE = SCENE_NAMES[SCENE_NAMES.length - 1];
 
 describe("nextScene", () => {
   it("lists the scenes in the order the next-scene control steps through them", () => {
-    expect(SCENE_NAMES).toEqual(["dome", "tunnel", "shards", "terrain", "particles", "orb", "fountain", "vortex"]);
+    expect(SCENE_NAMES).toEqual([
+      "dome",
+      "tunnel",
+      "shards",
+      "terrain",
+      "particles",
+      "orb",
+      "fountain",
+      "vortex",
+      "galaxy",
+      "ribbons",
+      "rain",
+      "ring",
+    ]);
   });
 
   it("ends with the swarm's formations, each of them a scene name", () => {
-    expect(FORMATION_NAMES).toEqual(["particles", "orb", "fountain", "vortex"]);
+    expect(FORMATION_NAMES).toEqual(["particles", "orb", "fountain", "vortex", "galaxy", "ribbons", "rain", "ring"]);
     expect(SCENE_NAMES.slice(-FORMATION_NAMES.length)).toEqual([...FORMATION_NAMES]);
     expect(isFormationName("orb")).toBe(true);
     expect(isFormationName("dome")).toBe(false);

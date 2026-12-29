@@ -46,6 +46,9 @@ const SETTLE_MS = 4000;
 // A scene change is half a second to black and half a second back; software rendering on a
 // busy machine can take several times that, so the check polls up to this long, not a fixed wait.
 const TRANSITION_TIMEOUT_MS = 10_000;
+// A new preset shows once its shaders are compiled, which software rendering does slowly and
+// inside a frame: a few seconds on an idle machine, well over ten on a busy one.
+const PRESET_TIMEOUT_MS = 30_000;
 // The fake source announces a song every 45 seconds by default. The check asks for a short
 // interval so it can watch one arrive, and opens its views with auto=0 so that those song
 // changes cannot move the scene under a view that is checking something else.
@@ -77,7 +80,7 @@ async function checkView(browser, query, index) {
   const before = await status();
   await page.screenshot({ path: screenshot });
   await page.keyboard.press("n");
-  const presetChanged = await eventually(async () => (await status()) !== before, TRANSITION_TIMEOUT_MS);
+  const presetChanged = await eventually(async () => (await status()) !== before, PRESET_TIMEOUT_MS);
   const after = await status();
   if (!presetChanged) problems.push("pressing N did not change the preset");
   if (!after.startsWith("Live from Cider")) problems.push(`unexpected status: ${after}`);

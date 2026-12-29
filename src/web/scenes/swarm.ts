@@ -73,6 +73,7 @@ export function createSwarmScene(
     shiftProgress: { value: 1 },
     twinkleStrength: { value: 0 },
     driftClock: { value: 0 },
+    rainHeld: { value: 0 },
     rippleCentre: { value: new THREE.Vector3() },
     rippleAges: { value: new THREE.Vector2(...motion.rippleAges) },
     pointDiameter: { value: pointDiameter(shift, motion.audio) },
@@ -105,6 +106,7 @@ export function createSwarmScene(
       uniforms.bassPulse.value = bassPulse(motion.audio);
       uniforms.twinkleStrength.value = twinkleStrength(motion.audio.treble);
       uniforms.driftClock.value = motion.driftClock;
+      uniforms.rainHeld.value = motion.rainHeld;
       rippleCentre(shift, uniforms.headHeight.value, uniforms.rippleCentre.value);
       uniforms.rippleAges.value.set(...motion.rippleAges);
       uniforms.clock.value = wrappedClock(frame.seconds);

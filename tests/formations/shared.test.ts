@@ -3,6 +3,7 @@ import {
   TIME_WRAP_SECONDS,
   bassPulse,
   glslFloat,
+  thereAndBack,
   wholeCyclesPerWrap,
   wrappedClock,
 } from "../../src/web/scenes/formations/shared";
@@ -40,5 +41,20 @@ describe("glslFloat", () => {
     expect(glslFloat(3600)).toBe("3600.0");
     expect(glslFloat(0.25)).toBe("0.25");
     expect(glslFloat(-2)).toBe("-2.0");
+  });
+});
+
+describe("thereAndBack", () => {
+  it("runs along the waveform and back, so a closed shape has no seam where its ends meet", () => {
+    expect(thereAndBack(0)).toBe(0);
+    expect(thereAndBack(0.25)).toBeCloseTo(0.5);
+    expect(thereAndBack(0.5)).toBe(1);
+    expect(thereAndBack(0.75)).toBeCloseTo(0.5);
+    expect(thereAndBack(0.999)).toBeCloseTo(thereAndBack(0.001), 2);
+  });
+
+  it("repeats for every turn, forwards or backwards", () => {
+    expect(thereAndBack(3.25)).toBeCloseTo(thereAndBack(0.25));
+    expect(thereAndBack(-0.25)).toBeCloseTo(thereAndBack(0.75));
   });
 });

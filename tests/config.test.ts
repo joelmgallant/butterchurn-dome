@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CONFIG, parseConfig } from "../src/web/config";
+import { SCENE_NAMES } from "../src/web/scenes/types";
 
 describe("parseConfig", () => {
   it("uses the defaults for an empty query", () => {
@@ -34,8 +35,10 @@ describe("parseConfig", () => {
     expect(DEFAULT_CONFIG).toMatchObject({ scene: "dome", autoScene: true, tunnelSpeed: "slow" });
   });
 
-  it("reads each scene name and falls back to the dome for an unknown one", () => {
-    for (const name of ["dome", "tunnel", "particles", "terrain", "shards", "orb", "fountain", "vortex"]) {
+  it("reads each scene name, the swarm's formations among them, and falls back to the dome for an unknown one", () => {
+    expect(SCENE_NAMES).toHaveLength(12);
+    expect(parseConfig("?scene=galaxy").scene).toBe("galaxy");
+    for (const name of SCENE_NAMES) {
       expect(parseConfig(`?scene=${name}`).scene).toBe(name);
     }
     expect(parseConfig("?scene=lasers").scene).toBe("dome");

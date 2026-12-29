@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 
 // Kept in step with SCENE_NAMES and FORMATION_NAMES in src/web/scenes/types.ts, and with
 // SHIFT_SECONDS in src/web/scenes/swarmShift.ts, which a plain script cannot import.
-export const FORMATIONS = ["particles", "orb", "fountain", "vortex"];
+export const FORMATIONS = ["particles", "orb", "fountain", "vortex", "galaxy", "ribbons", "rain", "ring"];
 export const SCENE_ORDER = ["dome", "tunnel", "shards", "terrain", ...FORMATIONS];
 export const SHIFT_MS = 2000;
 

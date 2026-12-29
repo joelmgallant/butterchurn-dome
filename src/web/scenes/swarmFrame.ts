@@ -1,4 +1,5 @@
 import { RESTING_BEAT, detectBeat, type BeatState } from "../beat";
+import { advanceRainHold } from "./formations/rain";
 import { TIME_WRAP_SECONDS } from "./formations/shared";
 import { smoothedBass } from "./particlePulse";
 import { smoothLevel } from "./smoothing";
@@ -7,8 +8,8 @@ import type { AudioLevels } from "./types";
 
 /**
  * What the swarm carries from one frame to the next besides its shift: the smoothed audio, the
- * beat detector, the ripples travelling, and the drift's clock. One pure step per frame, so the
- * swarm scene only copies the result into uniforms.
+ * beat detector, the ripples travelling, the drift's clock, and how far the rain is held back.
+ * One pure step per frame, so the swarm scene only copies the result into uniforms.
  */
 export interface SwarmFrame {
   audio: SwarmAudio;
@@ -19,6 +20,8 @@ export interface SwarmFrame {
   rippleAges: readonly [number, number];
   /** The clock the drift's currents turn by: it runs faster with the mids. */
   driftClock: number;
+  /** How far the rain's clock is held back, in seconds: see rain.ts. */
+  rainHeld: number;
 }
 
 /** No ripple travelling. */
@@ -30,6 +33,7 @@ export const RESTING_SWARM_FRAME: Readonly<SwarmFrame> = Object.freeze({
   beat: false,
   rippleAges: SPENT_RIPPLES,
   driftClock: 0,
+  rainHeld: 0,
 });
 
 /** Mids only set the pace of the drift, and a pace that twitched would show. */
@@ -81,5 +85,6 @@ export function advanceSwarmFrame(state: SwarmFrame, levels: AudioLevels, delta:
     beat: heard.beat,
     rippleAges: advanceRipples(state.rippleAges, heard.beat, delta),
     driftClock: advanceDriftClock(state.driftClock, audio.mid, delta),
+    rainHeld: advanceRainHold(state.rainHeld, heard.state.sinceBeat, delta),
   };
 }

@@ -59,6 +59,14 @@ export function bassPulse(audio: SwarmAudio): number {
   return pulseScale(audio.bass);
 }
 
+/**
+ * A share of the way round something closed, as a place along the waveform: there and back, so
+ * the two ends of the waveform never meet at a seam. 0 at shares 0 and 1, 1 half way round.
+ */
+export function thereAndBack(share: number): number {
+  return 1 - Math.abs(1 - 2 * (share - Math.floor(share)));
+}
+
 /** A number as GLSL wants a float written: always with a decimal point or an exponent. */
 export function glslFloat(value: number): string {
   return Number.isInteger(value) ? value.toFixed(1) : String(value);
@@ -91,6 +99,10 @@ export const FORMATION_SHARED_GLSL = /* glsl */ `
     float angle = FULL_TURN * seeds.turn;
     float ringRadius = sqrt(max(0.0, 1.0 - height * height));
     return vec3(ringRadius * cos(angle), height, ringRadius * sin(angle));
+  }
+
+  float thereAndBack(float share) {
+    return 1.0 - abs(1.0 - 2.0 * fract(share));
   }
 
   // The newest waveform, -1 to 1. The texture has no mipmaps and a vertex shader has no

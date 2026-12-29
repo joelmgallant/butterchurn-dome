@@ -95,12 +95,21 @@ control reach each of them.
 | Orb | `orb` | a ball half a metre in radius, 1.5 m ahead at chest height; the waveform ripples round it and bass swells it |
 | Fountain | `fountain` | points rising from the floor 2 m ahead and falling back, higher on bass |
 | Vortex | `vortex` | a slow disc turning round the viewer at head height, the inner points faster |
+| Galaxy | `galaxy` | spiral arms 1.2 m in radius, 2.5 m ahead and tipped to face the viewer, turning slowly; bass winds the arms tighter |
+| Ribbons | `ribbons` | four long bands weaving round and above the viewer; points travel along them and the waveform ripples them |
+| Rain | `rain` | points falling through a column 4 m across and 3 m tall round the viewer, fading in at the top and out at the floor; a beat makes them hang |
+| Ring | `ring` | a hoop 2 m in radius round the viewer at chest height; the waveform runs round it and lifts the points into bars, like a circular equaliser |
 
 A step between two formations does not fade: the points flow to their new places over two
 seconds, each setting off at its own moment. A step during a flow waits for it to finish, and
 only the latest one waiting is kept. A step between a formation and any other scene fades
 through black as above. A point keeps its colour, its spot in the MilkDrop frame, through
 every shift.
+
+Whatever the formation, every point is carried a few centimetres along slow swirling currents
+whose pace follows the mids; each beat in the bass sends a ripple out from the middle of the
+formation; and treble above its average makes points flash. Points differ in size: most are
+small and a few are large.
 
 The swarm is placed once, when it comes in from another scene (and again on entering or
 leaving the headset): on the floor under the viewer, facing the way they are facing at that
