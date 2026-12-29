@@ -51,8 +51,8 @@ const VERTEX_SHADER = /* glsl */ `
   }
 `;
 
-// As the other particle scenes, with the fade: a point thins to nothing before its loop
-// starts again, in its alpha, so over the real room it leaves no dark disc behind.
+// As the other particle scenes, with the fade: the alpha weights how much of the colour is
+// added, so a point thins to nothing before its loop starts again.
 const FRAGMENT_SHADER = /* glsl */ `
   varying vec3 vColour;
   varying float vFade;

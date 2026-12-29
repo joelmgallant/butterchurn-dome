@@ -55,8 +55,14 @@ export interface PointShaders {
 /**
  * The points of a particle scene. Additive, with no depth test or write: points need no
  * sorting, soft edges cost nothing extra, and a dark point adds next to nothing instead of
- * covering a lit one with a black disc. Over the real room that is also what makes them read
- * as light in the air. The shaders move the points, so three.js's culling would be wrong.
+ * covering a lit one with a black disc. The shaders move the points, so three.js's culling
+ * would be wrong.
+ *
+ * The colour is added exactly as three.js's AdditiveBlending adds it, but the picture's alpha
+ * is left as it was found. In a mixed-reality session alpha is what hides the real room, and
+ * AdditiveBlending adds each point's coverage to it whatever the point's colour: a dark point
+ * would then show as a dark disc over the room. Left alone, the alpha is the backdrop's, so
+ * points are light added to the room or to the black, and nothing else.
  */
 export function createAdditivePoints<Uniforms extends { viewportHeight: { value: number } }>(
   geometry: THREE.BufferGeometry,
@@ -66,7 +72,12 @@ export function createAdditivePoints<Uniforms extends { viewportHeight: { value:
   const material = new THREE.ShaderMaterial({
     uniforms,
     ...shaders,
-    blending: THREE.AdditiveBlending,
+    blending: THREE.CustomBlending,
+    blendEquation: THREE.AddEquation,
+    blendSrc: THREE.SrcAlphaFactor,
+    blendDst: THREE.OneFactor,
+    blendSrcAlpha: THREE.ZeroFactor,
+    blendDstAlpha: THREE.OneFactor,
     transparent: true,
     depthTest: false,
     depthWrite: false,
