@@ -90,7 +90,8 @@ export const ROOM_ALPHA_GLSL: string;       // float roomAlpha(vec3 colour, floa
   that anchor to the head use the head position in the same space, so nothing should move.
   The flat page has no XR pose: put the flat camera at y = 1.6 (one named constant, standing
   eye height) so the floor is at y = 0 everywhere and later stages need no special case.
-- Status: Not started
+- Status: Done on the box (unit tests, typecheck, build, page check). The headset check of
+  blending, frame rate and scene positions is part of stage 6.
 
 ## Stage 2: Room toggle
 

@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { VRButton } from "three/addons/webxr/VRButton.js";
 import { silentFrame, type AudioFrame, type PresetMessage } from "../protocol/protocol";
+import { createBackdrop } from "./backdrop";
 import { parseConfig } from "./config";
 import { EMPTY_PADS, actionsFor, keyPressAction, snapshotPads, type Action } from "./controls";
 import { createCurtain } from "./curtain";
@@ -11,10 +11,14 @@ import { createCopyMilkdrop, createSharedMilkdrop } from "./milkdrop";
 import { createSceneManager } from "./sceneManager";
 import { sceneFactory } from "./scenes/registry";
 import type { SceneInputs } from "./scenes/types";
+import { backdropRoomAmount, createEnterButton } from "./session";
 import { createStatus } from "./status";
 import { createWaveformHistory } from "./waveform";
 
 const config = parseConfig(location.search);
+/** Where the flat page's camera sits above the floor: about a standing viewer's eyes. */
+const STANDING_EYE_HEIGHT_M = 1.6;
+
 const canvas = document.querySelector<HTMLCanvasElement>("#view")!;
 const status = createStatus(document.querySelector<HTMLElement>("#status")!);
 
@@ -22,11 +26,14 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: fals
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.xr.enabled = true;
-renderer.xr.setReferenceSpaceType("local");
-document.body.appendChild(VRButton.createButton(renderer));
+// The floor is at height 0, in the headset and (through the camera's height) on the flat page.
+renderer.xr.setReferenceSpaceType("local-floor");
+document.body.appendChild(createEnterButton(renderer));
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(80, window.innerWidth / window.innerHeight, 0.1, 100);
+// A headset session moves the camera to the viewer's pose; the flat page has no pose, so it stands in for one.
+camera.position.y = STANDING_EYE_HEIGHT_M;
 scene.add(camera);
 
 const milkdrop = config.copyMode
@@ -41,6 +48,8 @@ const scenes = createSceneManager({
   createScene: (name) => sceneFactory(name)(sceneInputs, config),
   onSceneChange: status.setScene,
 });
+const backdrop = createBackdrop();
+camera.add(backdrop.mesh);
 const curtain = createCurtain();
 camera.add(curtain.mesh);
 const hud = createHud(config.showHud);
@@ -106,6 +115,7 @@ renderer.setAnimationLoop(() => {
   // While presenting, three.js moves this camera to the headset's pose, so it is the head either way.
   camera.getWorldPosition(head);
   scenes.update({ seconds: (now - pageStart) / 1000, delta, levels: milkdrop.levels(), head });
+  backdrop.setRoomAmount(backdropRoomAmount(renderer.xr.getEnvironmentBlendMode(), 0));
   curtain.setBrightness(scenes.brightness());
   hud.update({ title: status.presetName(), detail: hudDetail() });
   renderer.render(scene, camera);
