@@ -104,12 +104,15 @@ async function checkView(browser, query, index) {
   const scene = startingScene(query);
   const screenshot = `artifacts/check-${index}-${scene}.png`;
   const before = await status();
-  if (await page.evaluate(IS_BLACK)) problems.push("the picture is black");
+  // Polled, like the scene change below: software rendering can take longer than any fixed wait
+  // to draw its first lit frame or to load a preset, and a picture that never comes still fails.
+  const lit = await eventually(async () => !(await page.evaluate(IS_BLACK)), TRANSITION_TIMEOUT_MS);
+  if (!lit) problems.push("the picture is black");
   await page.screenshot({ path: screenshot });
   await page.keyboard.press("n");
-  await wait(SETTLE_MS / 2);
+  const presetChanged = await eventually(async () => (await status()) !== before, TRANSITION_TIMEOUT_MS);
   const after = await status();
-  if (before === after) problems.push("pressing N did not change the preset");
+  if (!presetChanged) problems.push("pressing N did not change the preset");
   if (!after.startsWith("Live from Cider")) problems.push(`unexpected status: ${after}`);
   const sceneAtStart = await shownScene();
   if (sceneAtStart !== scene) problems.push(`expected scene ${scene}, the page reports ${sceneAtStart}`);
