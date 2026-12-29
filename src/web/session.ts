@@ -23,6 +23,16 @@ export function backdropRoomAmount(blendMode: XREnvironmentBlendMode | undefined
   return blendMode === "opaque" ? 0 : roomAmount;
 }
 
+/**
+ * Whether the scene can now be placed again after the viewer went into or came out of the
+ * headset. A session's first frames can arrive before the headset has a pose for the head,
+ * and until one does the camera sits at the floor's origin: a scene placed from there would
+ * be centred on the floor. So in the headset the placement waits for a tracked frame.
+ */
+export function readyToPlaceAgain(state: { waiting: boolean; presenting: boolean; headTracked: boolean }): boolean {
+  return state.waiting && (!state.presenting || state.headTracked);
+}
+
 // The floor is height 0 in every scene, so the session cannot do without it. `layers` is what
 // three.js's own button asked for in phases 1 and 2; keeping it keeps the same drawing path.
 const SESSION_OPTIONS: XRSessionInit = { requiredFeatures: ["local-floor"], optionalFeatures: ["layers"] };
@@ -53,15 +63,20 @@ export function createEnterButton(renderer: THREE.WebGLRenderer): HTMLElement {
   // An offer is turned down whenever the viewer does not take it up: not worth a mention.
   const offer = () => mode && xr.offerSession?.(mode, SESSION_OPTIONS).then(started, () => undefined);
 
-  async function started(newSession: XRSession) {
+  function started(newSession: XRSession) {
+    session = newSession;
+    button.textContent = "EXIT VR";
     newSession.addEventListener("end", () => {
       session = null;
       button.textContent = "ENTER VR";
       offer();
     });
-    await renderer.xr.setSession(newSession);
-    session = newSession;
-    button.textContent = "EXIT VR";
+    // The session is live from here whether or not three.js can take it on. One it cannot use
+    // is ended, so the button never offers to start a second session on top of a stuck one.
+    renderer.xr.setSession(newSession).catch((reason: unknown) => {
+      reportRefusal(reason);
+      void newSession.end();
+    });
   }
 
   void Promise.all([isSupported(xr, "immersive-ar"), isSupported(xr, "immersive-vr")]).then(

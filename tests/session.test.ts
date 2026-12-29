@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { backdropRoomAmount, sessionModeFor } from "../src/web/session";
+import { backdropRoomAmount, readyToPlaceAgain, sessionModeFor } from "../src/web/session";
 
 describe("sessionModeFor", () => {
   it("asks for mixed reality when the browser offers it", () => {
@@ -31,5 +31,21 @@ describe("backdropRoomAmount", () => {
   it("needs no backdrop on the flat page, whatever the toggle says", () => {
     expect(backdropRoomAmount(undefined, 0)).toBe(1);
     expect(backdropRoomAmount(undefined, 1)).toBe(1);
+  });
+});
+
+describe("readyToPlaceAgain", () => {
+  it("has nothing to do while no placement is waiting", () => {
+    expect(readyToPlaceAgain({ waiting: false, presenting: true, headTracked: true })).toBe(false);
+    expect(readyToPlaceAgain({ waiting: false, presenting: false, headTracked: false })).toBe(false);
+  });
+
+  it("waits in the headset until a frame arrives with the head tracked", () => {
+    expect(readyToPlaceAgain({ waiting: true, presenting: true, headTracked: false })).toBe(false);
+    expect(readyToPlaceAgain({ waiting: true, presenting: true, headTracked: true })).toBe(true);
+  });
+
+  it("places straight away on the flat page, where the camera is the only pose there is", () => {
+    expect(readyToPlaceAgain({ waiting: true, presenting: false, headTracked: false })).toBe(true);
   });
 });

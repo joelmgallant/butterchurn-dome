@@ -13,7 +13,7 @@ import { advanceRoomView, initialRoomView, toggleRoom } from "./roomView";
 import { createSceneManager } from "./sceneManager";
 import { sceneFactory } from "./scenes/registry";
 import type { SceneInputs } from "./scenes/types";
-import { backdropRoomAmount, createEnterButton } from "./session";
+import { backdropRoomAmount, createEnterButton, readyToPlaceAgain } from "./session";
 import { createStatus } from "./status";
 import { createWaveformHistory } from "./waveform";
 
@@ -110,8 +110,9 @@ const head = new THREE.Vector3();
 const looking = new THREE.Vector3();
 const forward = new THREE.Vector3();
 let wasPresenting = false;
+let placementWaiting = false;
 
-renderer.setAnimationLoop(() => {
+renderer.setAnimationLoop((_time, xrFrame?: XRFrame) => {
   const now = performance.now();
   const delta = (now - previousFrame) / 1000;
   previousFrame = now;
@@ -137,12 +138,17 @@ renderer.setAnimationLoop(() => {
   hud.update({ title: status.presetName(), detail: hudDetail() });
   renderer.render(scene, camera);
   // A scene is placed from the head when it is swapped in, and the starting scene was placed
-  // from the flat page's camera. Entering the headset moves the head somewhere else entirely
-  // (and leaving moves it back), so the scene is placed again. Asked for here, after the first
-  // frame has been drawn in the new state, because drawing is what moves the camera to the
-  // new pose: the next update is the first to see it.
-  if (renderer.xr.isPresenting !== wasPresenting) {
-    wasPresenting = renderer.xr.isPresenting;
+  // from the flat page's camera. Entering the headset puts the head somewhere else entirely,
+  // so the scene is placed again, and again on leaving, from wherever the camera was left.
+  // Asked for here, after a frame has been drawn, because drawing is what moves the camera to
+  // the frame's pose: the next update is the first to see it.
+  const presenting = renderer.xr.isPresenting;
+  if (presenting !== wasPresenting) placementWaiting = true;
+  wasPresenting = presenting;
+  const referenceSpace = renderer.xr.getReferenceSpace();
+  const headTracked = Boolean(placementWaiting && referenceSpace && xrFrame?.getViewerPose(referenceSpace));
+  if (readyToPlaceAgain({ waiting: placementWaiting, presenting, headTracked })) {
+    placementWaiting = false;
     scenes.placeAgain();
   }
 });
