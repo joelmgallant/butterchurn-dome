@@ -1,0 +1,68 @@
+import type { SceneName } from "./scenes/types";
+
+const FPS_REFRESH_MS = 500;
+
+/**
+ * The status line on the flat page. Its data attributes are read over remote debugging and
+ * by the page check, where the in-headset panel cannot be seen.
+ */
+export function createStatus(element: HTMLElement) {
+  let relayConnected = false;
+  let sourceConnected = false;
+  let presetName = "Waiting for a preset";
+  let sceneName: SceneName | null = null;
+  let framesSinceRefresh = 0;
+  let lastRefresh = performance.now();
+  let framesPerSecond = 0;
+
+  function linkStatus(): string {
+    if (!relayConnected) return "Relay not reachable";
+    if (!sourceConnected) return "Waiting for Cider";
+    return "Live from Cider";
+  }
+
+  function show() {
+    element.textContent = `${linkStatus()} · ${presetName}`;
+  }
+
+  function showScene() {
+    if (sceneName) element.dataset.scene = sceneName;
+  }
+
+  show();
+
+  return {
+    linkStatus,
+    presetName: () => presetName,
+    framesPerSecond: () => framesPerSecond,
+    setRelay(connected: boolean) {
+      relayConnected = connected;
+      show();
+    },
+    setSource(connected: boolean) {
+      sourceConnected = connected;
+      show();
+    },
+    setPreset(name: string) {
+      presetName = name;
+      show();
+    },
+    /** Written straight away, so a reader never waits for the next frame-rate refresh. */
+    setScene(name: SceneName) {
+      sceneName = name;
+      showScene();
+    },
+    /** Call once per frame. */
+    countFrame(now: number, presenting: boolean) {
+      framesSinceRefresh += 1;
+      const elapsed = now - lastRefresh;
+      if (elapsed < FPS_REFRESH_MS) return;
+      framesPerSecond = Math.round((framesSinceRefresh * 1000) / elapsed);
+      framesSinceRefresh = 0;
+      lastRefresh = now;
+      element.dataset.fps = String(framesPerSecond);
+      element.dataset.presenting = String(presenting);
+      showScene();
+    },
+  };
+}

@@ -2,3 +2,4 @@ node_modules/
 dist/
 .relay.log
 .quest-address
+artifacts/

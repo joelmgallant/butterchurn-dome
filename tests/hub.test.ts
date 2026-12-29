@@ -19,6 +19,7 @@ function fakeClient(bufferedAmount = 0): FakeClient {
 }
 
 const PRESET = JSON.stringify({ type: "preset", name: "one", blend: 2.7, preset: { baseVals: {} } });
+const TRACK = '{"type":"track"}';
 const AUDIO = encodeAudioFrame(silentFrame());
 
 function sentJson(client: FakeClient): unknown[] {
@@ -121,6 +122,49 @@ describe("hub", () => {
     hub.text("source", source, "garbage");
     expect(source.sent).toEqual([]);
     expect(sentJson(viewer)).toEqual([{ type: "source", connected: true }]);
+  });
+
+  it("forwards a track from the source to every viewer, stripped to its canonical form", () => {
+    const hub = createHub();
+    const source = fakeClient();
+    const first = fakeClient();
+    const second = fakeClient();
+    hub.join("source", source);
+    hub.join("viewer", first);
+    hub.join("viewer", second);
+    hub.text("source", source, '{"type":"track","title":"a song"}');
+    expect(first.sent.at(-1)).toBe('{"type":"track"}');
+    expect(second.sent.at(-1)).toBe('{"type":"track"}');
+    expect(source.sent).toEqual([]);
+  });
+
+  it("does not replay a track to a late viewer", () => {
+    const hub = createHub();
+    const source = fakeClient();
+    hub.join("source", source);
+    hub.text("source", source, PRESET);
+    hub.text("source", source, TRACK);
+
+    const late = fakeClient();
+    hub.join("viewer", late);
+    expect(sentJson(late)).toEqual([
+      { type: "source", connected: true },
+      { type: "preset", name: "one", blend: 0, preset: { baseVals: {} } },
+    ]);
+  });
+
+  it("drops a track from a viewer or from a source that has been replaced", () => {
+    const hub = createHub();
+    const old = fakeClient();
+    hub.join("source", old);
+    const current = fakeClient();
+    hub.join("source", current);
+    const viewer = fakeClient();
+    hub.join("viewer", viewer);
+    hub.text("viewer", viewer, TRACK);
+    hub.text("source", old, TRACK);
+    expect(sentJson(viewer)).toEqual([{ type: "source", connected: true }]);
+    expect(current.sent).toEqual([]);
   });
 
   it("replaces the old source when a new one joins", () => {

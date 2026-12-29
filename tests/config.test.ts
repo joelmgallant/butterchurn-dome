@@ -7,12 +7,15 @@ describe("parseConfig", () => {
   });
 
   it("reads every parameter", () => {
-    expect(parseConfig("?res=1536&tiles=2x1&copy=1&hud=1")).toEqual({
+    expect(parseConfig("?res=1536&tiles=2x1&copy=1&hud=1&scene=shards&auto=0&tunnel=fast")).toEqual({
       resolution: 1536,
       tilesAcross: 2,
       tilesDown: 1,
       copyMode: true,
       showHud: true,
+      scene: "shards",
+      autoScene: false,
+      tunnelSpeed: "fast",
     });
   });
 
@@ -24,6 +27,32 @@ describe("parseConfig", () => {
   it("falls back on values it cannot read", () => {
     expect(parseConfig("?res=big&tiles=wide&copy=0")).toEqual(DEFAULT_CONFIG);
     expect(parseConfig("?tiles=0x3")).toEqual(DEFAULT_CONFIG);
+  });
+
+  it("starts in the dome, changes scene with the song, and scrolls the tunnel slowly by default", () => {
+    expect(DEFAULT_CONFIG).toMatchObject({ scene: "dome", autoScene: true, tunnelSpeed: "slow" });
+  });
+
+  it("reads each scene name and falls back to the dome for an unknown one", () => {
+    for (const name of ["dome", "tunnel", "particles", "terrain", "shards"]) {
+      expect(parseConfig(`?scene=${name}`).scene).toBe(name);
+    }
+    expect(parseConfig("?scene=lasers").scene).toBe("dome");
+    expect(parseConfig("?scene=Tunnel").scene).toBe("dome");
+    expect(parseConfig("?scene=toString").scene).toBe("dome");
+  });
+
+  it("turns the automatic scene change off only with auto=0", () => {
+    expect(parseConfig("?auto=0").autoScene).toBe(false);
+    expect(parseConfig("?auto=1").autoScene).toBe(true);
+    expect(parseConfig("?auto=off").autoScene).toBe(true);
+  });
+
+  it("reads the tunnel speed and falls back to slow", () => {
+    expect(parseConfig("?tunnel=slow").tunnelSpeed).toBe("slow");
+    expect(parseConfig("?tunnel=fast").tunnelSpeed).toBe("fast");
+    expect(parseConfig("?tunnel=still").tunnelSpeed).toBe("still");
+    expect(parseConfig("?tunnel=warp").tunnelSpeed).toBe("slow");
   });
 
   it("keeps the dome seamless by rounding the tiles across up to an even number", () => {

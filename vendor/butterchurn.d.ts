@@ -24,6 +24,18 @@ export interface ButterchurnVisualizer {
   setRendererSize(width: number, height: number): void;
   /** Fork addition: null unless created with `gl`. */
   getOutputTexture(): WebGLTexture | null;
+  /** Fork addition: the band levels the presets react to, as of the last render(). */
+  getAudioLevels(): ButterchurnBandLevels;
+}
+
+/** Each level is about 1.0 at average loudness; the *_att values are smoothed. */
+export interface ButterchurnBandLevels {
+  bass: number;
+  mid: number;
+  treb: number;
+  bass_att: number;
+  mid_att: number;
+  treb_att: number;
 }
 
 declare const butterchurn: {

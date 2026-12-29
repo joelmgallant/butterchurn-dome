@@ -1,6 +1,7 @@
 /**
  * Stands in for the Butterchurn+ Cider plugin: synthesises a beat, sends presets from the
- * stock pack and answers intents. For developing the page without Cider running.
+ * stock pack, announces a new song now and then, and answers intents. For developing the page
+ * without Cider running.
  */
 import { createRequire } from "node:module";
 import WebSocket from "ws";
@@ -12,6 +13,7 @@ import {
   silentFrame,
   socketPath,
   type PresetMessage,
+  type TrackMessage,
 } from "../protocol/protocol";
 
 const RELAY = `ws://127.0.0.1:${process.env.PORT ?? DEFAULT_PORT}${socketPath("source")}`;
@@ -19,6 +21,10 @@ const SAMPLE_RATE = 44_100;
 const FRAME_MS = 1000 / 60;
 const BEAT_SECONDS = 0.5;
 const CYCLE_MS = 15_000;
+// Short for a song, so the scene change it causes shows up without a long wait. The page check
+// sets TRACK_SECONDS shorter still, to see one inside its run.
+const requestedTrackSeconds = Number(process.env.TRACK_SECONDS);
+const TRACK_MS = (requestedTrackSeconds > 0 ? requestedTrackSeconds : 45) * 1000;
 const RETRY_MS = 2_000;
 
 const require = createRequire(import.meta.url);
@@ -66,8 +72,15 @@ function connect() {
     sendPreset(history[history.length - 1], blend);
   }
 
+  function sendTrack() {
+    const message: TrackMessage = { type: "track" };
+    socket.send(JSON.stringify(message));
+    console.log("track: a new song");
+  }
+
   let audioTimer: NodeJS.Timeout | undefined;
   let cycleTimer: NodeJS.Timeout | undefined;
+  let trackTimer: NodeJS.Timeout | undefined;
 
   socket.on("open", () => {
     console.log(`connected to ${RELAY}`);
@@ -77,6 +90,8 @@ function connect() {
       socket.send(encodeAudioFrame(synthesise((performance.now() - startedAt) / 1000)));
     }, FRAME_MS);
     cycleTimer = setInterval(() => advance(2.7), CYCLE_MS);
+    // Connecting is not a song change, so the first one comes a whole interval in.
+    trackTimer = setInterval(sendTrack, TRACK_MS);
   });
 
   socket.on("message", (data, isBinary) => {
@@ -95,6 +110,7 @@ function connect() {
   socket.on("close", () => {
     clearInterval(audioTimer);
     clearInterval(cycleTimer);
+    clearInterval(trackTimer);
     setTimeout(connect, RETRY_MS);
   });
 }

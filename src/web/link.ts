@@ -13,6 +13,8 @@ const RETRY_MS = 2_000;
 export interface LinkHandlers {
   onAudio(frame: AudioFrame): void;
   onPreset(message: PresetMessage): void;
+  /** A new song started in Cider. */
+  onTrack(): void;
   /** Whether the Cider plugin is connected to the relay. */
   onSource(connected: boolean): void;
   /** Whether this page is connected to the relay. */
@@ -35,6 +37,7 @@ export function connectLink(handlers: LinkHandlers) {
         const message = parseMessage(event.data);
         if (message?.type === "preset") handlers.onPreset(message);
         else if (message?.type === "source") handlers.onSource(message.connected);
+        else if (message?.type === "track") handlers.onTrack();
         return;
       }
       const frame = decodeAudioFrame(new Uint8Array(event.data as ArrayBuffer));

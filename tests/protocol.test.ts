@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   AUDIO_FRAME_BYTES,
+  PROTOCOL_VERSION,
   SAMPLE_COUNT,
   decodeAudioFrame,
   encodeAudioFrame,
@@ -41,6 +42,12 @@ describe("audio frames", () => {
   });
 });
 
+describe("protocol version", () => {
+  it("stays at 1: the track message is additive", () => {
+    expect(PROTOCOL_VERSION).toBe(1);
+  });
+});
+
 describe("parseMessage", () => {
   it("accepts a preset", () => {
     const text = JSON.stringify({ type: "preset", name: "a", blend: 2, preset: { baseVals: {} } });
@@ -54,6 +61,11 @@ describe("parseMessage", () => {
 
   it("accepts source status", () => {
     expect(parseMessage('{"type":"source","connected":true}')).toEqual({ type: "source", connected: true });
+  });
+
+  it("accepts a track and keeps nothing a sender adds to it", () => {
+    expect(parseMessage('{"type":"track"}')).toEqual({ type: "track" });
+    expect(parseMessage('{"type":"track","title":"a song","preset":{}}')).toEqual({ type: "track" });
   });
 
   it("rejects malformed input", () => {

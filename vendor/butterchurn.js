@@ -10588,6 +10588,16 @@ class Visualizer {
     return this.renderer.outputTexture;
   }
 
+  /**
+   * The band levels the presets react to, as of the last render(). Each is about 1.0 at
+   * average loudness; the *_att values are the smoothed versions.
+   */
+  getAudioLevels() {
+    const { bass, mid, treb, bass_att, mid_att, treb_att } =
+      this.renderer.audioLevels;
+    return { bass, mid, treb, bass_att, mid_att, treb_att };
+  }
+
   setInternalMeshSize(width, height) {
     this.renderer.setInternalMeshSize(width, height);
   }

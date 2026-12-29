@@ -1,7 +1,7 @@
 import type { Intent } from "../protocol/protocol";
 
-/** What an input asks for: a request for Cider's cycler, or the local info panel. */
-export type Action = Intent | "toggleHud";
+/** What an input asks for: a request for Cider's cycler, or something the headset decides itself. */
+export type Action = Intent | "toggleHud" | "nextScene";
 
 /** Pressed state of each controller's buttons, indexed as in the xr-standard gamepad mapping. */
 export interface PadSnapshot {
@@ -22,6 +22,7 @@ const BINDINGS: readonly { hand: Hand; button: number; action: Action }[] = [
   { hand: "right", button: TRIGGER, action: "random" },
   { hand: "right", button: UPPER_FACE_BUTTON, action: "prev" },
   { hand: "left", button: LOWER_FACE_BUTTON, action: "toggleHud" },
+  { hand: "left", button: UPPER_FACE_BUTTON, action: "nextScene" },
 ];
 
 /** Actions for buttons that went down between two snapshots, each action at most once. */
@@ -48,9 +49,30 @@ const KEYS: Readonly<Record<string, Action>> = {
   p: "prev",
   arrowleft: "prev",
   h: "toggleHud",
+  s: "nextScene",
 };
 
 /** Flat-page keyboard mapping. */
 export function keyAction(key: string): Action | null {
   return KEYS[key.toLowerCase()] ?? null;
+}
+
+/** The part of a keyboard event the mapping needs. */
+export interface KeyPress {
+  key: string;
+  repeat: boolean;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  altKey: boolean;
+}
+
+/**
+ * The action for a key going down on the flat page. A key with Ctrl, Cmd or Alt is a browser
+ * shortcut (Cmd+S), not ours. A held key repeats, and each repeated next-scene would move the
+ * target on again, running through scenes in the dark until the key is let go, so it counts once.
+ */
+export function keyPressAction(press: KeyPress): Action | null {
+  if (press.ctrlKey || press.metaKey || press.altKey) return null;
+  const action = keyAction(press.key);
+  return action === "nextScene" && press.repeat ? null : action;
 }

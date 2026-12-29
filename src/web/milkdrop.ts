@@ -1,12 +1,16 @@
 import * as THREE from "three";
 import butterchurn, { type ButterchurnVisualizer } from "../../vendor/butterchurn.js";
 import type { AudioFrame } from "../protocol/protocol";
+import { NEUTRAL_LEVELS, bandLevels } from "./levels";
+import type { AudioLevels } from "./scenes/types";
 
 export interface Milkdrop {
   /** The current MilkDrop frame, ready to sample in a three.js material. */
   readonly texture: THREE.Texture;
   /** Advance one frame from the given audio. */
   render(frame: AudioFrame): void;
+  /** The band levels the preset reacted to in the last render. */
+  levels(): AudioLevels;
   /** A preset Butterchurn cannot compile is logged and the current one keeps running. */
   load(preset: object, blendSeconds: number): void;
 }
@@ -15,10 +19,15 @@ function sizeOptions(resolution: number) {
   return { width: resolution, height: resolution, pixelRatio: 1, textureRatio: 1 };
 }
 
-function renderFrame(visualizer: ButterchurnVisualizer, frame: AudioFrame) {
+/**
+ * Renders one frame and returns the levels it was drawn with. Both are Butterchurn calls, so
+ * in shared mode the caller runs this whole function inside the state guard.
+ */
+function renderFrame(visualizer: ButterchurnVisualizer, frame: AudioFrame): AudioLevels {
   visualizer.render({
     audioLevels: { timeByteArray: frame.mono, timeByteArrayL: frame.left, timeByteArrayR: frame.right },
   });
+  return bandLevels(visualizer.getAudioLevels());
 }
 
 /**
@@ -68,9 +77,14 @@ export function createSharedMilkdrop(renderer: THREE.WebGLRenderer, resolution: 
     visualizer = butterchurn.createVisualizer(null, null, { ...sizeOptions(resolution), gl });
   });
   const texture = new THREE.ExternalTexture(visualizer.getOutputTexture());
+  let levels: AudioLevels = NEUTRAL_LEVELS;
   return {
     texture,
-    render: (frame) => guarded(() => renderFrame(visualizer, frame)),
+    render: (frame) =>
+      guarded(() => {
+        levels = renderFrame(visualizer, frame);
+      }),
+    levels: () => levels,
     load: (preset, blendSeconds) => guarded(() => loadPreset(visualizer, preset, blendSeconds)),
   };
 }
@@ -81,12 +95,14 @@ export function createCopyMilkdrop(resolution: number): Milkdrop {
   const texture = new THREE.CanvasTexture(visualizer.internalCanvas as OffscreenCanvas);
   texture.generateMipmaps = false;
   texture.minFilter = THREE.LinearFilter;
+  let levels: AudioLevels = NEUTRAL_LEVELS;
   return {
     texture,
     render(frame) {
-      renderFrame(visualizer, frame);
+      levels = renderFrame(visualizer, frame);
       texture.needsUpdate = true;
     },
+    levels: () => levels,
     load: (preset, blendSeconds) => loadPreset(visualizer, preset, blendSeconds),
   };
 }

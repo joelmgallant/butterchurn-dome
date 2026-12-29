@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { OVERLAY_RENDER_ORDER } from "./scenes/types";
 
 const WIDTH_PX = 1024;
 const HEIGHT_PX = 192;
@@ -24,7 +25,8 @@ export function createHud(shownAtStart: boolean) {
   const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthTest: false });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(WIDTH_M, (WIDTH_M * HEIGHT_PX) / WIDTH_PX), material);
   mesh.position.set(0, -DROP_M, -DISTANCE_M);
-  mesh.renderOrder = 1;
+  // Above the fade curtain: a panel the viewer switched on stays readable through a scene change.
+  mesh.renderOrder = OVERLAY_RENDER_ORDER + 1;
 
   let shown = shownAtStart;
   let drawn = "";

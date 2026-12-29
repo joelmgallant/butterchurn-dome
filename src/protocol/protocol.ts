@@ -1,7 +1,8 @@
 /**
  * Wire format between the Cider plugin (source), the relay and the headset page (viewer).
  * The Butterchurn+ plugin carries a copy of this file; bump PROTOCOL_VERSION in both when
- * the format changes.
+ * the format changes in a way an older peer would misread. A new message type does not count:
+ * the relay drops what it cannot parse, so `track` was added without a bump.
  */
 export const PROTOCOL_VERSION = 1;
 export const DEFAULT_PORT = 7333;
@@ -67,7 +68,15 @@ export interface SourceStatusMessage {
   connected: boolean;
 }
 
-export type Message = PresetMessage | IntentMessage | SourceStatusMessage;
+/**
+ * Source to viewers: a new song started. It says nothing about the song: the headset only
+ * needs the moment, and a message with no fields has nothing to validate.
+ */
+export interface TrackMessage {
+  type: "track";
+}
+
+export type Message = PresetMessage | IntentMessage | SourceStatusMessage | TrackMessage;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -96,6 +105,9 @@ export function parseMessage(text: string): Message | null {
       return INTENTS.includes(raw.intent as Intent) ? { type: "intent", intent: raw.intent as Intent } : null;
     case "source":
       return typeof raw.connected === "boolean" ? { type: "source", connected: raw.connected } : null;
+    case "track":
+      // Built afresh, so anything else a sender put in the message is left behind.
+      return { type: "track" };
     default:
       return null;
   }
