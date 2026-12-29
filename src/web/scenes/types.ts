@@ -1,7 +1,7 @@
 import type * as THREE from "three";
 
 /** Every scene, in the order the next-scene control steps through them. */
-export const SCENE_NAMES = ["dome", "tunnel", "particles", "shards", "terrain"] as const;
+export const SCENE_NAMES = ["dome", "tunnel", "particles", "shards", "terrain", "orb"] as const;
 export type SceneName = (typeof SCENE_NAMES)[number];
 
 export function isSceneName(value: unknown): value is SceneName {

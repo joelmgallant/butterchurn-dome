@@ -29,7 +29,7 @@ describe("eventForTrack", () => {
   });
 
   it("starts a transition to the next scene from rest", () => {
-    expect(run(idleAt("terrain"), TRACK)).toMatchObject({ current: "terrain", target: "dome", phase: "fadingOut" });
+    expect(run(idleAt("shards"), TRACK)).toMatchObject({ current: "shards", target: "terrain", phase: "fadingOut" });
   });
 
   it("replaces the target during a fade out instead of queueing a second transition", () => {

@@ -19,17 +19,18 @@ function run(state: TransitionState, ...events: TransitionEvent[]): TransitionSt
   return events.reduce(reduce, state);
 }
 
+const LAST_SCENE = SCENE_NAMES[SCENE_NAMES.length - 1];
+
 describe("nextScene", () => {
-  it("names the five scenes", () => {
-    expect([...SCENE_NAMES].sort()).toEqual(["dome", "particles", "shards", "terrain", "tunnel"]);
+  it("lists the scenes in the order the next-scene control steps through them", () => {
+    expect(SCENE_NAMES).toEqual(["dome", "tunnel", "particles", "shards", "terrain", "orb"]);
   });
 
-  it("steps through dome, tunnel, particles, shards, terrain and wraps round", () => {
-    expect(nextScene("dome")).toBe("tunnel");
-    expect(nextScene("tunnel")).toBe("particles");
-    expect(nextScene("particles")).toBe("shards");
-    expect(nextScene("shards")).toBe("terrain");
-    expect(nextScene("terrain")).toBe("dome");
+  it("steps from each scene to the one after it and wraps round from the last to the first", () => {
+    SCENE_NAMES.forEach((name, index) => {
+      expect(nextScene(name)).toBe(SCENE_NAMES[(index + 1) % SCENE_NAMES.length]);
+    });
+    expect(nextScene(LAST_SCENE)).toBe("dome");
   });
 });
 
@@ -69,7 +70,7 @@ describe("reduce", () => {
   });
 
   it("treats next as a request for the scene after the target", () => {
-    expect(run(idleAt("terrain"), NEXT)).toMatchObject({ current: "terrain", target: "dome", phase: "fadingOut" });
+    expect(run(idleAt(LAST_SCENE), NEXT)).toMatchObject({ current: LAST_SCENE, target: "dome", phase: "fadingOut" });
     expect(run(idleAt("dome"), NEXT, NEXT)).toMatchObject({ current: "dome", target: "particles" });
   });
 

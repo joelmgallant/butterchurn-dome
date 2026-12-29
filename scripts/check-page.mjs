@@ -17,7 +17,7 @@ const PORT = process.env.CHECK_PORT ?? "7399";
 const BASE = `http://127.0.0.1:${PORT}/`;
 // The default views: every scene with the shared GL context, and again in copy mode, since a
 // scene must work with both kinds of MilkDrop texture.
-const NEW_SCENES = ["tunnel", "particles", "terrain", "shards"];
+const NEW_SCENES = ["tunnel", "particles", "terrain", "shards", "orb"];
 const SCENE_VIEWS = ["res=1024", ...NEW_SCENES.map((scene) => `res=1024&scene=${scene}`)];
 // A third pass has the room switched on from the start. The flat page has no room to show,
 // but the scenes are handed the same room amount as in a headset, so this draws the dome, the
@@ -40,7 +40,7 @@ const TRANSITION_TIMEOUT_MS = 10_000;
 // changes cannot move the scene under a view that is checking something else.
 const TRACK_SECONDS = 6;
 // Kept in step with SCENE_NAMES in src/web/scenes/types.ts, which a plain script cannot import.
-const SCENE_ORDER = ["dome", "tunnel", "particles", "shards", "terrain"];
+const SCENE_ORDER = ["dome", "tunnel", "particles", "shards", "terrain", "orb"];
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Polls until the check passes; false when it still has not after the timeout. */

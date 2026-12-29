@@ -128,7 +128,8 @@ export const ROOM_ALPHA_GLSL: string;       // float roomAlpha(vec3 colour, floa
 - Tests: `tests/orbLayout.test.ts` (count, every point on the unit sphere, same seed gives
   the same arrays, frame coordinates in 0..1), `tests/anchor.test.ts` (ahead placement uses
   head and forward once per swap-in, height is absolute), `check-page` covers `orb`.
-- Status: Not started
+- Status: Done on the box. `orbMotion.ts` was added beside the listed files so the radius
+  maths has a tested reference, as the fountain and vortex have.
 
 ## Stage 4: Fountain
 

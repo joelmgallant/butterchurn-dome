@@ -18,13 +18,37 @@ export function createAnchor(
   sceneObject: THREE.Object3D,
   anchored: THREE.Object3D = sceneObject,
 ): (frame: FrameInfo) => void {
+  return onSwapIn(sceneObject, (frame) => anchored.position.copy(frame.head));
+}
+
+/**
+ * For scenes that sit in the room in front of the viewer. Placed once per swap-in like the
+ * above, but ahead of the head, along the floor in the direction the viewer is facing at that
+ * moment. The height is measured from the floor, not the head, so the scene is at the same
+ * place in the room whether the viewer is sitting or standing.
+ */
+export function createAnchorAhead(
+  sceneObject: THREE.Object3D,
+  placement: { distance: number; height: number },
+): (frame: FrameInfo) => void {
+  return onSwapIn(sceneObject, ({ head, forward }) =>
+    sceneObject.position.set(
+      head.x + forward.x * placement.distance,
+      placement.height,
+      head.z + forward.z * placement.distance,
+    ),
+  );
+}
+
+/** Runs `place` on the first update after each time the scene's object is attached. */
+function onSwapIn(sceneObject: THREE.Object3D, place: (frame: FrameInfo) => void): (frame: FrameInfo) => void {
   let swappedIn = true;
   sceneObject.addEventListener("added", () => {
     swappedIn = true;
   });
   return (frame) => {
     if (!swappedIn) return;
-    anchored.position.copy(frame.head);
+    place(frame);
     swappedIn = false;
   };
 }

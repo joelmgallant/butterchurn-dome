@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { createAnchor } from "./anchor";
 import { createParticleLayout } from "./particleLayout";
 import { pulseScale, smoothedBass } from "./particlePulse";
+import { COLOURED_POINT_FRAGMENT_SHADER, POINT_SIZE_GLSL, createAdditivePoints } from "./pointSprite";
 import type { SceneFactory } from "./types";
 
 /** How many points the cloud has. The first thing to lower if the headset cannot hold frame rate. */
@@ -24,11 +25,7 @@ const VERTEX_SHADER = /* glsl */ `
   uniform float viewportHeight;
   attribute vec2 frameCoordinate;
   varying vec3 vColour;
-
-  // Below this a point shimmers as it crosses pixel boundaries.
-  const float MIN_POINT_PIXELS = 1.5;
-  // A point the viewer leans right up to stays a point instead of filling the view.
-  const float MAX_POINT_HEIGHTS = 0.03;
+  ${POINT_SIZE_GLSL}
 
   void main() {
     // The frame has no mipmaps and a vertex shader has no derivatives to choose a level from,
@@ -37,23 +34,7 @@ const VERTEX_SHADER = /* glsl */ `
 
     vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
     gl_Position = projectionMatrix * viewPosition;
-
-    // projectionMatrix[1][1] is the view's height in clip space at one metre, so this is the
-    // point's width in pixels of whatever is being drawn into: the page or one eye.
-    float distanceAhead = max(-viewPosition.z, 0.001);
-    float pixels = pointDiameter * projectionMatrix[1][1] * 0.5 * viewportHeight / distanceAhead;
-    gl_PointSize = clamp(pixels, MIN_POINT_PIXELS, MAX_POINT_HEIGHTS * viewportHeight);
-  }
-`;
-
-// Round with a soft edge. Butterchurn's output is already display-encoded, so the colour goes
-// straight out; the alpha only weights how much of it is added.
-const FRAGMENT_SHADER = /* glsl */ `
-  varying vec3 vColour;
-  void main() {
-    float fromCentre = length(gl_PointCoord - 0.5) * 2.0;
-    float coverage = 1.0 - smoothstep(0.4, 1.0, fromCentre);
-    gl_FragColor = vec4(vColour, coverage);
+    gl_PointSize = pointSizePixels(viewPosition, pointDiameter, viewportHeight);
   }
 `;
 
@@ -76,30 +57,10 @@ export const createParticlesScene: SceneFactory = ({ texture }, { tilesAcross, t
     pointDiameter: { value: POINT_DIAMETER_M },
     viewportHeight: { value: 1 },
   };
-  // Additive, with no depth test or write: points need no sorting, soft edges cost nothing
-  // extra, and a dark point adds next to nothing instead of covering a lit one with a black disc.
-  const material = new THREE.ShaderMaterial({
-    uniforms,
+  const { points, material } = createAdditivePoints(geometry, uniforms, {
     vertexShader: VERTEX_SHADER,
-    fragmentShader: FRAGMENT_SHADER,
-    blending: THREE.AdditiveBlending,
-    transparent: true,
-    depthTest: false,
-    depthWrite: false,
+    fragmentShader: COLOURED_POINT_FRAGMENT_SHADER,
   });
-  const points = new THREE.Points(geometry, material);
-  points.frustumCulled = false;
-
-  // Point sizes are in pixels of the buffer being drawn into, and an eye buffer in the headset
-  // is far taller than the flat page. The height is read here, as each view is about to be
-  // drawn, because this is the one place a scene is handed it.
-  const viewport = new THREE.Vector4();
-  points.onBeforeRender = (renderer) => {
-    renderer.getCurrentViewport(viewport);
-    if (viewport.w === uniforms.viewportHeight.value) return;
-    uniforms.viewportHeight.value = viewport.w;
-    material.uniformsNeedUpdate = true;
-  };
 
   const anchor = createAnchor(points);
   let bass = 1;
