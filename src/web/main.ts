@@ -12,6 +12,7 @@ import { createCopyMilkdrop, createSharedMilkdrop } from "./milkdrop";
 import { advanceRoomView, initialRoomView, toggleRoom } from "./roomView";
 import { createSceneManager } from "./sceneManager";
 import { sceneFactory } from "./scenes/registry";
+import { createSwarmScene } from "./scenes/swarm";
 import type { SceneInputs } from "./scenes/types";
 import { backdropRoomAmount, createEnterButton, readyToPlaceAgain } from "./session";
 import { createStatus } from "./status";
@@ -48,6 +49,7 @@ const scenes = createSceneManager({
   initial: config.scene,
   autoScene: config.autoScene,
   createScene: (name) => sceneFactory(name)(sceneInputs, config),
+  createSwarm: () => createSwarmScene(sceneInputs, config),
   onSceneChange: status.setScene,
 });
 const backdrop = createBackdrop();
@@ -135,6 +137,7 @@ renderer.setAnimationLoop((_time, xrFrame?: XRFrame) => {
   scenes.update({ seconds: (now - pageStart) / 1000, delta, levels: milkdrop.levels(), head, forward, room });
   backdrop.setRoomAmount(backdropRoomAmount(renderer.xr.getEnvironmentBlendMode(), room));
   curtain.setBrightness(scenes.brightness());
+  status.setCurtain(scenes.brightness() < 1);
   hud.update({ title: status.presetName(), detail: hudDetail() });
   renderer.render(scene, camera);
   // A scene is placed from the head when it is swapped in, and the starting scene was placed

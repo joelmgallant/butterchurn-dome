@@ -77,7 +77,7 @@ interface Config { /* existing */ autoShift: boolean; streaks: boolean }        
 - Tests: formation reference tests (carried over and adapted), `swarmShift.test.ts`,
   `sceneManager.test.ts` (flow path, fade path, both directions), `check-page` opens every
   formation and checks one shift stays lit with no curtain.
-- Status: Not started
+- Status: Complete
 
 ## Stage 2: Drift, ripple, three-band response
 

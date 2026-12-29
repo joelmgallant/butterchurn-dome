@@ -56,6 +56,15 @@ export function createStatus(element: HTMLElement) {
     setRoom(showRoom: boolean) {
       element.dataset.room = showRoom ? "on" : "off";
     },
+    /**
+     * Whether the black a scene change fades through is being drawn. The page check reads it to
+     * tell a fade from a flow between two of the swarm's formations, which draws no curtain.
+     */
+    setCurtain(drawn: boolean) {
+      const curtain = drawn ? "drawn" : "open";
+      // Written only on a change, so anything watching the element is not woken every frame.
+      if (element.dataset.curtain !== curtain) element.dataset.curtain = curtain;
+    },
     /** Call once per frame. */
     countFrame(now: number, presenting: boolean) {
       framesSinceRefresh += 1;

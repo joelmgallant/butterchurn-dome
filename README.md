@@ -2,12 +2,14 @@
 
 MilkDrop as a surround dome in a Quest 3, driven by the music playing in Cider on the Mac.
 The headset runs a WebXR page; the Butterchurn+ Cider plugin feeds it audio and presets
-through a small relay. The same live frame can also be shown as seven 3D scenes, and the
-real room can be switched in behind any of them.
+through a small relay. The same live frame can also be shown as three other 3D scenes and as
+a swarm of points that flows between formations, and the real room can be switched in behind
+any of them.
 
 Design: [phase 1, the dome](docs/superpowers/specs/2026-12-21-butterchurn-dome-design.md),
-[phase 2, the 3D scenes](docs/superpowers/specs/2026-12-21-phase-2-scenes-design.md) and
-[phase 3, the room view](docs/superpowers/specs/2026-12-29-phase-3-room-view-design.md)
+[phase 2, the 3D scenes](docs/superpowers/specs/2026-12-21-phase-2-scenes-design.md),
+[phase 3, the room view](docs/superpowers/specs/2026-12-29-phase-3-room-view-design.md) and
+[phase 4, the swarm](docs/superpowers/specs/2026-12-29-phase-4-swarm-design.md)
 
 ## Run it
 
@@ -69,12 +71,9 @@ levels the preset reacts to.
 |---|---|---|
 | Dome | `dome` | the frame mirror-tiled on a sphere around the viewer |
 | Tunnel | `tunnel` | a long tube with the frame on its walls, sliding past faster on bass and fading to black with distance |
-| Particle cloud | `particles` | about 40,000 points around the viewer, each coloured from its own spot in the frame, swelling with bass |
 | Floating shards | `shards` | about 40 panels at different depths, each showing its own part of the frame, drifting and tilting with mid and treble |
 | Audio terrain | `terrain` | a ground shaped by the last moments of the waveform, newest at the viewer's feet, under a dimmed dome |
-| Orb | `orb` | a ball of 15,000 points half a metre in radius, 1.5 m ahead at chest height; the waveform ripples round it and bass swells it |
-| Fountain | `fountain` | 20,000 points rising from the floor 2 m ahead and falling back, higher on bass |
-| Vortex | `vortex` | 30,000 points in a slow disc turning round the viewer at head height, the inner ones faster |
+| The swarm | see below | 30,000 points of light, each coloured from its own spot in the frame, in one of several formations |
 
 Left Y, or `S` on the desktop, steps through them in that order and wraps round. The picture
 fades to black, the scene is swapped, and it fades back: half a second each way. Pressing
@@ -84,8 +83,28 @@ The scene also steps on when the song changes in Cider (the plugin sends a `trac
 when a new song starts). Open the page with `auto=0` to keep the scene until the button is
 pressed. Nothing is shown in the headset when the scene or the preset changes.
 
-The orb and the fountain are placed once, when they come in, ahead of where the viewer is
-standing and facing at that moment, and then stay there in the room.
+### The swarm
+
+The swarm is one cloud of points that takes a formation. Every formation is a scene name of
+its own, after the four scenes above in the order below, so `scene=` and the next-scene
+control reach each of them.
+
+| Formation | `scene=` | What it is |
+|---|---|---|
+| Cloud | `particles` | a shell of points round the viewer's head, 1.5 m to 6 m out, swelling with bass |
+| Orb | `orb` | a ball half a metre in radius, 1.5 m ahead at chest height; the waveform ripples round it and bass swells it |
+| Fountain | `fountain` | points rising from the floor 2 m ahead and falling back, higher on bass |
+| Vortex | `vortex` | a slow disc turning round the viewer at head height, the inner points faster |
+
+A step between two formations does not fade: the points flow to their new places over two
+seconds, each setting off at its own moment. A step during a flow waits for it to finish, and
+only the latest one waiting is kept. A step between a formation and any other scene fades
+through black as above. A point keeps its colour, its spot in the MilkDrop frame, through
+every shift.
+
+The swarm is placed once, when it comes in from another scene (and again on entering or
+leaving the headset): on the floor under the viewer, facing the way they are facing at that
+moment. It then stays there in the room, whatever formation it takes.
 
 ## The room view
 
@@ -95,7 +114,7 @@ headset when it changes.
 
 | Scene | With the room showing |
 |---|---|
-| Particle cloud, orb, fountain, vortex | unchanged: points of light with no background of their own |
+| The swarm, in every formation | unchanged: points of light with no background of their own |
 | Floating shards | unchanged: solid panels floating in the room |
 | Dome, tunnel, terrain | see-through by brightness: bright parts glow over the room, dark parts show it |
 
@@ -113,12 +132,12 @@ the only effect is that the dome, tunnel and terrain are drawn see-through over 
 | `tiles` | `4x2` | mirrored copies of the frame, across by down |
 | `copy` | off | `copy=1` uploads Butterchurn's canvas each frame instead of sharing a GL context |
 | `hud` | off | `hud=1` starts with the info panel showing |
-| `scene` | `dome` | the scene to start in: `dome`, `tunnel`, `particles`, `shards`, `terrain`, `orb`, `fountain` or `vortex`; any other name means `dome` |
+| `scene` | `dome` | the scene to start in: `dome`, `tunnel`, `shards`, `terrain`, or one of the swarm's formations; any other name means `dome` |
 | `auto` | on | `auto=0` stops the scene changing when the song changes |
 | `room` | off | `room=1` starts with the real room showing |
 | `tunnel` | `slow` | how fast the tunnel walls pass: `slow`, `fast` or `still`. Forward motion in VR does not suit everyone |
 
-`tiles` also sets the tiling of the particle cloud, the orb and the terrain's sky.
+`tiles` also sets the tiling of the swarm's colours and the terrain's sky.
 
 To compare the two render paths on the headset, open `?hud=1` and `?hud=1&copy=1` and read
 the frame rate from the panel.
@@ -135,13 +154,17 @@ npm run fps-log     # frame rate on the headset, per scene, room state and prese
 
 `check-page` opens each view in headless Chrome against its own relay and fake source, fails
 on a console error, a black picture, or a preset, scene, room or song change that does not
-happen, and leaves screenshots in `artifacts/`. By default it opens every scene three times:
+happen, on a step between two formations that goes black or draws the curtain, and on any other
+step that does not. It leaves screenshots in `artifacts/`. By default it opens every scene three times:
 shared, copy mode, and with `room=1`. On a machine without a GPU, set `DOME_SOFTWARE_GL=1`.
 Headless Chrome has no headset, so the mixed-reality session and how anything looks over a
 real room are only ever checked on the Quest.
 
 Each scene is one module in `src/web/scenes/` behind the contract in `types.ts`, listed in
-`registry.ts`; `src/web/sceneManager.ts` runs the transitions.
+`registry.ts`; `src/web/sceneManager.ts` runs the transitions. The swarm is `scenes/swarm.ts`.
+Each of its formations is a module in `scenes/formations/` holding a plain TypeScript function
+and the shader chunk written from it, side by side; `scenes/swarmShader.ts` puts the chunks
+together. The TypeScript is what the unit tests run, so change the two together.
 
 The Butterchurn build in `vendor/` comes from a fork; see [vendor/README.md](vendor/README.md).
 

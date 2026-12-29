@@ -1,0 +1,99 @@
+import * as THREE from "three";
+import { describe, expect, it } from "vitest";
+import { FORMATIONS, formationIndex } from "../src/web/scenes/formations/index";
+import { SWARM_POINT_COUNT, createSwarmScene } from "../src/web/scenes/swarm";
+import { SHIFT_SECONDS } from "../src/web/scenes/swarmShift";
+import { AVERAGE_AUDIO } from "../src/web/scenes/swarmMotion";
+import type { FrameInfo, SceneSettings } from "../src/web/scenes/types";
+
+const SETTINGS: SceneSettings = { tilesAcross: 4, tilesDown: 2, tunnelSpeed: "slow" };
+
+function frame(delta: number, overrides: Partial<FrameInfo> = {}): FrameInfo {
+  return {
+    seconds: 10,
+    delta,
+    levels: { bass: 1, mid: 1, treble: 1 },
+    head: new THREE.Vector3(0, 1.6, 0),
+    forward: new THREE.Vector3(0, 0, -1),
+    room: 0,
+    ...overrides,
+  };
+}
+
+function setUp() {
+  const inputs = { texture: new THREE.Texture(), waveform: new THREE.DataTexture(new Uint8Array(4), 2, 2) };
+  const swarm = createSwarmScene(inputs, SETTINGS);
+  const uniforms = ((swarm.object as THREE.Points).material as THREE.ShaderMaterial).uniforms;
+  const root = new THREE.Object3D();
+  return { swarm, uniforms, root };
+}
+
+describe("createSwarmScene", () => {
+  it("is one set of points, the same count whatever the formation", () => {
+    const { swarm } = setUp();
+    const geometry = (swarm.object as THREE.Points).geometry;
+    expect(SWARM_POINT_COUNT).toBe(30_000);
+    expect(geometry.getAttribute("position").count).toBe(SWARM_POINT_COUNT);
+    expect(geometry.getAttribute("frameCoordinate").count).toBe(SWARM_POINT_COUNT);
+  });
+
+  it("takes a formation at once while it is not being drawn", () => {
+    const { swarm, uniforms, root } = setUp();
+    swarm.shiftTo("vortex");
+    expect(swarm.name).toBe("vortex");
+    root.add(swarm.object);
+    swarm.update(frame(0.01));
+    expect(uniforms.toFormation.value).toBe(formationIndex("vortex"));
+    expect(uniforms.shiftProgress.value).toBe(1);
+    expect(uniforms.pointDiameter.value).toBeCloseTo(FORMATIONS.vortex.pointDiameter(AVERAGE_AUDIO));
+  });
+
+  it("flows to a formation asked for while it is being drawn, and is named for where it is going", () => {
+    const { swarm, uniforms, root } = setUp();
+    swarm.shiftTo("orb");
+    root.add(swarm.object);
+    swarm.update(frame(0.01));
+    swarm.shiftTo("fountain");
+    expect(swarm.name).toBe("fountain");
+    swarm.update(frame(SHIFT_SECONDS / 2));
+    expect(uniforms.fromFormation.value).toBe(formationIndex("orb"));
+    expect(uniforms.toFormation.value).toBe(formationIndex("fountain"));
+    expect(uniforms.shiftProgress.value).toBeCloseTo(0.5);
+    const between = uniforms.pointDiameter.value;
+    expect(between).toBeGreaterThan(FORMATIONS.orb.pointDiameter(AVERAGE_AUDIO));
+    expect(between).toBeLessThan(FORMATIONS.fountain.pointDiameter(AVERAGE_AUDIO));
+    swarm.update(frame(SHIFT_SECONDS));
+    expect(uniforms.shiftProgress.value).toBe(1);
+  });
+
+  it("fixes swarm space when it comes in, and leaves it alone on a shift", () => {
+    const { swarm, uniforms, root } = setUp();
+    root.add(swarm.object);
+    swarm.update(frame(0.01, { head: new THREE.Vector3(1, 1.3, 2) }));
+    expect(swarm.object.position.toArray()).toEqual([1, 0, 2]);
+    expect(uniforms.headHeight.value).toBe(1.3);
+    swarm.shiftTo("vortex");
+    swarm.update(frame(0.01, { head: new THREE.Vector3(5, 1.8, 5) }));
+    expect(swarm.object.position.toArray()).toEqual([1, 0, 2]);
+    expect(uniforms.headHeight.value).toBe(1.3);
+  });
+
+  it("is placed again when it is attached afresh, as on entering the headset", () => {
+    const { swarm, uniforms, root } = setUp();
+    root.add(swarm.object);
+    swarm.update(frame(0.01));
+    root.remove(swarm.object);
+    root.add(swarm.object);
+    swarm.update(frame(0.01, { head: new THREE.Vector3(3, 1.1, 0) }));
+    expect(swarm.object.position.x).toBe(3);
+    expect(uniforms.headHeight.value).toBe(1.1);
+  });
+
+  it("hands the shader a clock that starts again, and the waveform's newest row", () => {
+    const { swarm, uniforms, root } = setUp();
+    root.add(swarm.object);
+    swarm.update(frame(0.01, { seconds: 3600 + 7 }));
+    expect(uniforms.clock.value).toBeCloseTo(7);
+    expect(uniforms.newestRow.value).toBe(0);
+  });
+});
