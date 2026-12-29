@@ -23,7 +23,7 @@ const LAST_SCENE = SCENE_NAMES[SCENE_NAMES.length - 1];
 
 describe("nextScene", () => {
   it("lists the scenes in the order the next-scene control steps through them", () => {
-    expect(SCENE_NAMES).toEqual(["dome", "tunnel", "particles", "shards", "terrain", "orb", "fountain"]);
+    expect(SCENE_NAMES).toEqual(["dome", "tunnel", "particles", "shards", "terrain", "orb", "fountain", "vortex"]);
   });
 
   it("steps from each scene to the one after it and wraps round from the last to the first", () => {

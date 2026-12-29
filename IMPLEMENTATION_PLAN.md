@@ -162,7 +162,8 @@ export const ROOM_ALPHA_GLSL: string;       // float roomAlpha(vec3 colour, floa
 - Tests: `tests/vortexLayout.test.ts` (count, radius and height bounds, determinism),
   `tests/vortexMotion.test.ts` (a point keeps its radius at average bass; inner points
   cover more angle per second than outer ones; height stays inside the disc).
-- Status: Not started
+- Status: Done on the box. Angular speeds are whole turns per 3600 s wrap of the shader's
+  clock, for the same reason as the fountain's loops.
 
 ## Stage 6: Headset pass (from the Mac, with Joel in the headset)
 

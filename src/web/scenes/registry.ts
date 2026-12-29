@@ -6,6 +6,7 @@ import { createShardsScene } from "./shards";
 import { createTerrainScene } from "./terrain";
 import { createTunnelScene } from "./tunnel";
 import type { SceneFactory, SceneName } from "./types";
+import { createVortexScene } from "./vortex";
 
 /** One line per scene. The type makes a scene name without a factory a compile error. */
 const FACTORIES: Record<SceneName, SceneFactory> = {
@@ -16,6 +17,7 @@ const FACTORIES: Record<SceneName, SceneFactory> = {
   terrain: createTerrainScene,
   orb: createOrbScene,
   fountain: createFountainScene,
+  vortex: createVortexScene,
 };
 
 export function sceneFactory(name: SceneName): SceneFactory {

@@ -35,7 +35,7 @@ describe("parseConfig", () => {
   });
 
   it("reads each scene name and falls back to the dome for an unknown one", () => {
-    for (const name of ["dome", "tunnel", "particles", "terrain", "shards", "orb", "fountain"]) {
+    for (const name of ["dome", "tunnel", "particles", "terrain", "shards", "orb", "fountain", "vortex"]) {
       expect(parseConfig(`?scene=${name}`).scene).toBe(name);
     }
     expect(parseConfig("?scene=lasers").scene).toBe("dome");
