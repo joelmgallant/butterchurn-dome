@@ -1,8 +1,8 @@
 # Vendored Butterchurn
 
-`butterchurn.js` is a development build of the fork at `joelmgallant/butterchurn`, branch
-`shared-gl-context`. The fork adds a shared GL context mode (`opts.gl`,
-`getOutputTexture()`) and lets the output canvas be null. `VERSION` records the commit.
+`butterchurn.js` is a development build of the fork at `joelmgallant/butterchurn` (its
+`master` branch). The fork adds a shared GL context mode (`opts.gl`, `getOutputTexture()`),
+`getAudioLevels()`, and lets the output canvas be null. `VERSION` records the commit.
 
 Butterchurn is MIT licensed, copyright Jordan Berg. See the fork for the licence text.
 
