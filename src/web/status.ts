@@ -52,6 +52,10 @@ export function createStatus(element: HTMLElement) {
       sceneName = name;
       showScene();
     },
+    /** Which way the room toggle points. Nothing in the headset says so, so the page's readers ask here. */
+    setRoom(showRoom: boolean) {
+      element.dataset.room = showRoom ? "on" : "off";
+    },
     /** Call once per frame. */
     countFrame(now: number, presenting: boolean) {
       framesSinceRefresh += 1;

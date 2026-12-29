@@ -4,10 +4,12 @@ import { createBackdrop } from "./backdrop";
 import { parseConfig } from "./config";
 import { EMPTY_PADS, actionsFor, keyPressAction, snapshotPads, type Action } from "./controls";
 import { createCurtain } from "./curtain";
+import { horizontalForward } from "./facing";
 import { createHud } from "./hud";
 import { connectLink } from "./link";
 import { enableDragLook } from "./look";
 import { createCopyMilkdrop, createSharedMilkdrop } from "./milkdrop";
+import { advanceRoomView, initialRoomView, toggleRoom } from "./roomView";
 import { createSceneManager } from "./sceneManager";
 import { sceneFactory } from "./scenes/registry";
 import type { SceneInputs } from "./scenes/types";
@@ -56,6 +58,9 @@ const hud = createHud(config.showHud);
 camera.add(hud.mesh);
 enableDragLook(canvas, camera);
 
+let roomView = initialRoomView(config.showRoom);
+status.setRoom(roomView.showRoom);
+
 const silence = silentFrame();
 let audio: AudioFrame = silence;
 let pendingPreset: PresetMessage | null = null;
@@ -78,6 +83,10 @@ const link = connectLink({
 function perform(action: Action) {
   if (action === "toggleHud") hud.toggle();
   else if (action === "nextScene") scenes.next();
+  else if (action === "toggleRoom") {
+    roomView = toggleRoom(roomView);
+    status.setRoom(roomView.showRoom);
+  }
   else link.sendIntent(action);
 }
 
@@ -98,6 +107,8 @@ const pageStart = performance.now();
 let previousFrame = pageStart;
 let previousPads = EMPTY_PADS;
 const head = new THREE.Vector3();
+const looking = new THREE.Vector3();
+const forward = new THREE.Vector3();
 
 renderer.setAnimationLoop(() => {
   const now = performance.now();
@@ -114,8 +125,13 @@ renderer.setAnimationLoop(() => {
   status.countFrame(now, renderer.xr.isPresenting);
   // While presenting, three.js moves this camera to the headset's pose, so it is the head either way.
   camera.getWorldPosition(head);
-  scenes.update({ seconds: (now - pageStart) / 1000, delta, levels: milkdrop.levels(), head });
-  backdrop.setRoomAmount(backdropRoomAmount(renderer.xr.getEnvironmentBlendMode(), 0));
+  horizontalForward(camera.getWorldDirection(looking), forward);
+  // The toggle changes state in every kind of session, so the scenes behave the same everywhere;
+  // only the backdrop knows whether there is a room to show.
+  roomView = advanceRoomView(roomView, delta);
+  const room = roomView.amount;
+  scenes.update({ seconds: (now - pageStart) / 1000, delta, levels: milkdrop.levels(), head, forward, room });
+  backdrop.setRoomAmount(backdropRoomAmount(renderer.xr.getEnvironmentBlendMode(), room));
   curtain.setBrightness(scenes.brightness());
   hud.update({ title: status.presetName(), detail: hudDetail() });
   renderer.render(scene, camera);

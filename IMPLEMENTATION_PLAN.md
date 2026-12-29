@@ -109,7 +109,8 @@ export const ROOM_ALPHA_GLSL: string;       // float roomAlpha(vec3 colour, floa
 - Tests: `tests/roomView.test.ts` (toggle, advance, clamping, starting state),
   `tests/controls.test.ts` (left trigger, `R`, repeat counted once like next-scene),
   `tests/config.test.ts` (`room=1`), `check-page` gains a room-on pass for each scene.
-- Status: Not started
+- Status: Done on the box. The room pass of the page check draws each scene with the room
+  amount at 1 on the flat page; how it looks over a real room is part of stage 6.
 
 ## Stage 3: Shared point code, anchor ahead, orb
 

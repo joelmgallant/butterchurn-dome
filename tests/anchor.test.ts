@@ -4,7 +4,7 @@ import { createAnchor } from "../src/web/scenes/anchor";
 import type { FrameInfo } from "../src/web/scenes/types";
 
 function frameAt(seconds: number, head: THREE.Vector3): FrameInfo {
-  return { seconds, delta: 1 / 90, levels: { bass: 1, mid: 1, treble: 1 }, head };
+  return { seconds, delta: 1 / 90, levels: { bass: 1, mid: 1, treble: 1 }, head, forward: new THREE.Vector3(0, 0, -1), room: 0 };
 }
 
 describe("createAnchor", () => {

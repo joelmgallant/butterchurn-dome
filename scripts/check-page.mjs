@@ -1,7 +1,8 @@
 // Desktop end-to-end check. Starts a relay and the fake source on a spare port, opens the
 // page in headless Chrome once per query string, and fails if the page logs an error, the
 // picture is black, a next-preset request does not come back as a new preset, the page is
-// not in the scene the query asks for, or a next-scene request does not reach the next scene.
+// not in the scene the query asks for, the room toggle is not where the query puts it or does
+// not answer to R, or a next-scene request does not reach the next scene.
 // Then it checks the scene change on a song change: with it and, under auto=0, without it.
 //
 //   npm run build && npm run check-page                       # every scene, shared and copy
@@ -18,7 +19,14 @@ const BASE = `http://127.0.0.1:${PORT}/`;
 // scene must work with both kinds of MilkDrop texture.
 const NEW_SCENES = ["tunnel", "particles", "terrain", "shards"];
 const SCENE_VIEWS = ["res=1024", ...NEW_SCENES.map((scene) => `res=1024&scene=${scene}`)];
-const DEFAULT_QUERIES = [...SCENE_VIEWS, ...SCENE_VIEWS.map((view) => `${view}&copy=1`)];
+// A third pass has the room switched on from the start. The flat page has no room to show,
+// but the scenes are handed the same room amount as in a headset, so this draws the dome, the
+// tunnel and the terrain through their see-through path and every other scene with it set.
+const DEFAULT_QUERIES = [
+  ...SCENE_VIEWS,
+  ...SCENE_VIEWS.map((view) => `${view}&copy=1`),
+  ...SCENE_VIEWS.map((view) => `${view}&room=1`),
+];
 const QUERIES = process.argv.slice(2).length > 0 ? process.argv.slice(2) : DEFAULT_QUERIES;
 const GL_FLAGS = process.env.DOME_SOFTWARE_GL
   ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
@@ -94,12 +102,13 @@ async function openPage(browser, query) {
   await page.goto(`${BASE}?${query}`, { waitUntil: "load" });
   await wait(SETTLE_MS);
   const shownScene = () => page.$eval("#status", (element) => element.dataset.scene);
-  return { page, problems, shownScene };
+  const shownRoom = () => page.$eval("#status", (element) => element.dataset.room);
+  return { page, problems, shownScene, shownRoom };
 }
 
 async function checkView(browser, query, index) {
   const pinned = new URLSearchParams(query).has("auto") ? query : `${query}&auto=0`;
-  const { page, problems, shownScene } = await openPage(browser, pinned);
+  const { page, problems, shownScene, shownRoom } = await openPage(browser, pinned);
   const status = () => page.$eval("#status", (element) => element.textContent);
   const scene = startingScene(query);
   const screenshot = `artifacts/check-${index}-${scene}.png`;
@@ -116,6 +125,20 @@ async function checkView(browser, query, index) {
   if (!after.startsWith("Live from Cider")) problems.push(`unexpected status: ${after}`);
   const sceneAtStart = await shownScene();
   if (sceneAtStart !== scene) problems.push(`expected scene ${scene}, the page reports ${sceneAtStart}`);
+  const room = new URLSearchParams(query).get("room") === "1" ? "on" : "off";
+  const roomAtStart = await shownRoom();
+  if (roomAtStart !== room) problems.push(`expected the room ${room}, the page reports ${roomAtStart}`);
+  // The key is held for a few repeats: a held toggle must flip once, not flicker back.
+  await page.keyboard.down("r");
+  for (let repeat = 0; repeat < 3; repeat++) await page.keyboard.down("r");
+  await page.keyboard.up("r");
+  const toggled = room === "on" ? "off" : "on";
+  // Longer than the room's fade, so the picture is judged with the toggle fully over.
+  await wait(SETTLE_MS / 4);
+  const roomAfter = await shownRoom();
+  if (roomAfter !== toggled) problems.push(`holding R should turn the room ${toggled}, the page reports ${roomAfter}`);
+  const litAfterToggle = await eventually(async () => !(await page.evaluate(IS_BLACK)), TRANSITION_TIMEOUT_MS);
+  if (!litAfterToggle) problems.push("the picture is black after the room toggle");
   const following = SCENE_ORDER[(SCENE_ORDER.indexOf(scene) + 1) % SCENE_ORDER.length];
   await page.keyboard.press("s");
   const arrived = await eventually(async () => (await shownScene()) === following, TRANSITION_TIMEOUT_MS);
@@ -124,7 +147,7 @@ async function checkView(browser, query, index) {
   const litAgain = await eventually(async () => !(await page.evaluate(IS_BLACK)), TRANSITION_TIMEOUT_MS);
   if (!litAgain) problems.push("the picture is black after the scene change");
   await page.close();
-  return { query, scene, sceneAfter, screenshot, status: after, problems };
+  return { query, scene, sceneAfter, room, roomAfter, screenshot, status: after, problems };
 }
 
 /** A song change moves an ordinary page on from its first scene and leaves an auto=0 page alone. */

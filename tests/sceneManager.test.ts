@@ -130,6 +130,8 @@ describe("createSceneManager", () => {
     delta,
     levels: { bass: 1, mid: 1, treble: 1 },
     head: new THREE.Vector3(),
+    forward: new THREE.Vector3(0, 0, -1),
+    room: 0,
   });
 
   function setUp(initial: SceneName) {

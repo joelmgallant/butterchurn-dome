@@ -1,4 +1,5 @@
-// Logs the page's frame rate on the headset while it is presenting in VR, grouped by preset.
+// Logs the page's frame rate on the headset while it is presenting in VR, grouped by scene,
+// by whether the room is showing, and by preset.
 // It reads the dome tab over the Quest browser's debug port (never any other tab) and asks
 // the relay for a new preset every few seconds so a run covers several.
 //
@@ -43,7 +44,7 @@ debug.on("message", (data) => {
 });
 const READ_STATUS = `(() => {
   const status = document.querySelector("#status");
-  return { text: status.textContent, fps: Number(status.dataset.fps), presenting: status.dataset.presenting === "true", scene: status.dataset.scene ?? "dome" };
+  return { text: status.textContent, fps: Number(status.dataset.fps), presenting: status.dataset.presenting === "true", scene: status.dataset.scene ?? "dome", room: status.dataset.room ?? "off" };
 })()`;
 function readStatus() {
   return new Promise((resolve) => {
@@ -69,7 +70,7 @@ while (presentingSeconds < WANTED_SECONDS && waited < WAIT_FOR_VR_SECONDS) {
   }
   presentingSeconds += 1;
   const preset = sample.text.split(" · ").slice(1).join(" · ");
-  const key = `${sample.scene}\t${preset}`;
+  const key = `${sample.scene}\t${sample.room}\t${preset}`;
   if (!samplesByKey.has(key)) samplesByKey.set(key, []);
   samplesByKey.get(key).push(sample.fps);
   if (presentingSeconds % NEXT_PRESET_EVERY === 0) viewer.send(JSON.stringify({ type: "intent", intent: "random" }));
@@ -77,10 +78,10 @@ while (presentingSeconds < WANTED_SECONDS && waited < WAIT_FOR_VR_SECONDS) {
 
 // The first two samples of a preset cover its crossfade and shader compile.
 const rows = [...samplesByKey.entries()].map(([key, all]) => {
-  const [scene, preset] = key.split("\t");
+  const [scene, room, preset] = key.split("\t");
   const settled = all.length > 3 ? all.slice(2) : all;
   const average = settled.reduce((sum, fps) => sum + fps, 0) / settled.length;
-  return { scene, preset, seconds: all.length, min: Math.min(...settled), avg: Math.round(average), max: Math.max(...settled) };
+  return { scene, room, preset, seconds: all.length, min: Math.min(...settled), avg: Math.round(average), max: Math.max(...settled) };
 });
 console.log(JSON.stringify({ tab: tab.url, presentingSeconds, waitedForVrSeconds: waited, rows }, null, 1));
 viewer.close();

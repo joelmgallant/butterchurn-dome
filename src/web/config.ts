@@ -18,6 +18,8 @@ export interface Config {
   autoScene: boolean;
   /** How fast the tunnel scrolls towards the viewer. */
   tunnelSpeed: TunnelSpeed;
+  /** Start with the real room showing behind the scene, where the headset can show it. */
+  showRoom: boolean;
 }
 
 export const DEFAULT_CONFIG: Readonly<Config> = Object.freeze({
@@ -30,6 +32,7 @@ export const DEFAULT_CONFIG: Readonly<Config> = Object.freeze({
   scene: "dome",
   autoScene: true,
   tunnelSpeed: "slow",
+  showRoom: false,
 });
 
 const MIN_RESOLUTION = 512;
@@ -72,5 +75,6 @@ export function parseConfig(search: string): Config {
     scene: readScene(params.get("scene")),
     autoScene: params.get("auto") !== "0",
     tunnelSpeed: readTunnelSpeed(params.get("tunnel")),
+    showRoom: params.get("room") === "1",
   };
 }
