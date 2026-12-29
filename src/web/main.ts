@@ -109,6 +109,7 @@ let previousPads = EMPTY_PADS;
 const head = new THREE.Vector3();
 const looking = new THREE.Vector3();
 const forward = new THREE.Vector3();
+let wasPresenting = false;
 
 renderer.setAnimationLoop(() => {
   const now = performance.now();
@@ -135,6 +136,15 @@ renderer.setAnimationLoop(() => {
   curtain.setBrightness(scenes.brightness());
   hud.update({ title: status.presetName(), detail: hudDetail() });
   renderer.render(scene, camera);
+  // A scene is placed from the head when it is swapped in, and the starting scene was placed
+  // from the flat page's camera. Entering the headset moves the head somewhere else entirely
+  // (and leaving moves it back), so the scene is placed again. Asked for here, after the first
+  // frame has been drawn in the new state, because drawing is what moves the camera to the
+  // new pose: the next update is the first to see it.
+  if (renderer.xr.isPresenting !== wasPresenting) {
+    wasPresenting = renderer.xr.isPresenting;
+    scenes.placeAgain();
+  }
 });
 
 window.addEventListener("keydown", (event) => {

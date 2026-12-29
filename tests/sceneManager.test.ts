@@ -182,6 +182,31 @@ describe("createSceneManager", () => {
     expect(updated).toEqual(["dome", "tunnel"]);
   });
 
+  it("can attach the scene being drawn afresh, so it is placed again where the viewer now is", () => {
+    const { root, created, changes, manager } = setUp("orb");
+    const orbObject = root.children[0];
+    let timesAttached = 0;
+    orbObject.addEventListener("added", () => {
+      timesAttached += 1;
+    });
+    manager.placeAgain();
+    expect(timesAttached).toBe(1);
+    expect(root.children).toEqual([orbObject]);
+    expect(created).toEqual(["orb"]);
+    expect(changes).toEqual(["orb"]);
+    expect(manager.brightness()).toBe(1);
+  });
+
+  it("places the scene that is showing, not the one being headed for, when asked mid-change", () => {
+    const { root, manager } = setUp("dome");
+    const domeObject = root.children[0];
+    manager.next();
+    manager.update(frame(0.25));
+    manager.placeAgain();
+    expect(root.children).toEqual([domeObject]);
+    expect(manager.brightness()).toBeCloseTo(0.5);
+  });
+
   it("creates each scene once and reuses it", () => {
     const { root, created, manager } = setUp("dome");
     const domeObject = root.children[0];
