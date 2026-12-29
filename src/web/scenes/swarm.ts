@@ -4,7 +4,8 @@ import { FORMATIONS, formationIndex } from "./formations/index";
 import { createSwarmSeeds } from "./formations/seeds";
 import { bassPulse, wrappedClock } from "./formations/shared";
 import { createAdditivePoints } from "./pointSprite";
-import { AVERAGE_AUDIO, smoothAudio, type SwarmAudio } from "./swarmMotion";
+import { RESTING_SWARM_FRAME, advanceSwarmFrame } from "./swarmFrame";
+import type { SwarmAudio } from "./swarmMotion";
 import { SWARM_FRAGMENT_SHADER, swarmVertexShader } from "./swarmShader";
 import { advanceShift, isShifting, requestShift, settledAt, shiftEase, type ShiftState } from "./swarmShift";
 import { FORMATION_NAMES, type DomeScene, type FormationName, type SceneInputs, type SceneSettings } from "./types";
@@ -24,6 +25,14 @@ export interface SwarmScene extends DomeScene {
    * is nothing to flow, so it takes the formation at once.
    */
   shiftTo(formation: FormationName): void;
+}
+
+/** Where the ripples start during a shift: on the way from one formation's centre to the other's. */
+function rippleCentre(shift: ShiftState, headHeight: number, target: THREE.Vector3): THREE.Vector3 {
+  const leaving = FORMATIONS[shift.from].centre(headHeight);
+  const arriving = FORMATIONS[shift.to].centre(headHeight);
+  const share = shiftEase(shift.progress);
+  return target.fromArray(leaving.map((from, axis) => from + (arriving[axis] - from) * share));
 }
 
 /** How wide a point is drawn during a shift: between the two formations' own widths. */
@@ -48,7 +57,7 @@ export function createSwarmScene(
   geometry.setAttribute("frameCoordinate", new THREE.BufferAttribute(seeds.frameCoordinates, 2));
 
   let shift = settledAt(FORMATION_NAMES[0]);
-  let audio: SwarmAudio = AVERAGE_AUDIO;
+  let motion = RESTING_SWARM_FRAME;
 
   const uniforms = {
     map: { value: texture },
@@ -60,7 +69,10 @@ export function createSwarmScene(
     fromFormation: { value: 0 },
     toFormation: { value: 0 },
     shiftProgress: { value: 1 },
-    pointDiameter: { value: pointDiameter(shift, audio) },
+    driftClock: { value: 0 },
+    rippleCentre: { value: new THREE.Vector3() },
+    rippleAges: { value: new THREE.Vector2(...motion.rippleAges) },
+    pointDiameter: { value: pointDiameter(shift, motion.audio) },
     viewportHeight: { value: 1 },
   };
   const { points, material } = createAdditivePoints(geometry, uniforms, {
@@ -84,15 +96,18 @@ export function createSwarmScene(
     /** The swarm stays where it was put when it came in; only the uniforms change. */
     update(frame) {
       anchor(frame);
-      audio = smoothAudio(audio, frame.levels, frame.delta);
+      motion = advanceSwarmFrame(motion, frame.levels, frame.delta);
       shift = advanceShift(shift, frame.delta);
       uniforms.newestRow.value = waveform.offset.y;
-      uniforms.bassPulse.value = bassPulse(audio);
+      uniforms.bassPulse.value = bassPulse(motion.audio);
+      uniforms.driftClock.value = motion.driftClock;
+      rippleCentre(shift, uniforms.headHeight.value, uniforms.rippleCentre.value);
+      uniforms.rippleAges.value.set(...motion.rippleAges);
       uniforms.clock.value = wrappedClock(frame.seconds);
       uniforms.fromFormation.value = formationIndex(shift.from);
       uniforms.toFormation.value = formationIndex(shift.to);
       uniforms.shiftProgress.value = isShifting(shift) ? shift.progress : 1;
-      uniforms.pointDiameter.value = pointDiameter(shift, audio);
+      uniforms.pointDiameter.value = pointDiameter(shift, motion.audio);
     },
     dispose() {
       geometry.dispose();

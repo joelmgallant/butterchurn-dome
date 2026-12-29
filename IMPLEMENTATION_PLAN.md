@@ -92,7 +92,7 @@ interface Config { /* existing */ autoShift: boolean; streaks: boolean }        
 - Tests: `swarmMotion.test.ts` (drift is bounded and continuous in time; ripple is zero
   before the wave arrives and after it has passed), `beat.test.ts` (fires on a jump above
   the running average, not on steady level, not inside the minimum gap, not on silence).
-- Status: Not started
+- Status: Complete
 
 ## Stage 3: Sizes and twinkle
 

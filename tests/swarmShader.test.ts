@@ -27,6 +27,16 @@ describe("swarmVertexShader", () => {
   });
 });
 
+describe("the swarm's own motion in the shader", () => {
+  const shader = swarmVertexShader();
+
+  it("adds the drift and the ripple to the point's place in its formation", () => {
+    expect(shader).toContain("place + driftOffset(place) + ripplePush(place)");
+    expect(shader).toContain("movedPlace(placed.xyz)");
+    expect(shader.indexOf("vec3 driftOffset(")).toBeLessThan(shader.indexOf("vec3 movedPlace("));
+  });
+});
+
 describe("SWARM_FRAGMENT_SHADER", () => {
   it("weights the colour by the point's brightness, so a dimmed point adds less light", () => {
     expect(SWARM_FRAGMENT_SHADER).toContain("softDisc(gl_PointCoord) * vBrightness");

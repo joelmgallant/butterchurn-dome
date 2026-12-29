@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { FORMATIONS, formationIndex } from "../src/web/scenes/formations/index";
 import { SWARM_POINT_COUNT, createSwarmScene } from "../src/web/scenes/swarm";
 import { SHIFT_SECONDS } from "../src/web/scenes/swarmShift";
-import { AVERAGE_AUDIO } from "../src/web/scenes/swarmMotion";
+import { AVERAGE_AUDIO, RIPPLE_SECONDS } from "../src/web/scenes/swarmMotion";
 import type { FrameInfo, SceneSettings } from "../src/web/scenes/types";
 
 const SETTINGS: SceneSettings = { tilesAcross: 4, tilesDown: 2, tunnelSpeed: "slow" };
@@ -95,5 +95,30 @@ describe("createSwarmScene", () => {
     swarm.update(frame(0.01, { seconds: 3600 + 7 }));
     expect(uniforms.clock.value).toBeCloseTo(7);
     expect(uniforms.newestRow.value).toBe(0);
+  });
+
+  it("starts a ripple from the formation's centre when the bass jumps, and keeps the drift moving", () => {
+    const { swarm, uniforms, root } = setUp();
+    swarm.shiftTo("orb");
+    root.add(swarm.object);
+    for (let frames = 0; frames < 90; frames++) swarm.update(frame(1 / 90));
+    expect(uniforms.rippleAges.value.x).toBe(RIPPLE_SECONDS);
+    expect(uniforms.driftClock.value).toBeCloseTo(1);
+    swarm.update(frame(1 / 90, { levels: { bass: 3, mid: 1, treble: 1 } }));
+    expect(uniforms.rippleAges.value.x).toBe(0);
+    expect(uniforms.rippleCentre.value.toArray()).toEqual(FORMATIONS.orb.centre(1.6));
+  });
+
+  it("moves the ripples' centre with the swarm during a shift", () => {
+    const { swarm, uniforms, root } = setUp();
+    swarm.shiftTo("orb");
+    root.add(swarm.object);
+    swarm.update(frame(0.01));
+    swarm.shiftTo("fountain");
+    swarm.update(frame(SHIFT_SECONDS / 2));
+    const [, orbHeight, orbAhead] = FORMATIONS.orb.centre(1.6);
+    const [, fountainHeight, fountainAhead] = FORMATIONS.fountain.centre(1.6);
+    expect(uniforms.rippleCentre.value.y).toBeCloseTo((orbHeight + fountainHeight) / 2);
+    expect(uniforms.rippleCentre.value.z).toBeCloseTo((orbAhead + fountainAhead) / 2);
   });
 });

@@ -1,12 +1,14 @@
 import { FORMATIONS } from "./formations/index";
 import { FORMATION_SHARED_GLSL } from "./formations/shared";
 import { POINT_SIZE_GLSL, SOFT_DISC_GLSL } from "./pointSprite";
+import { SWARM_MOTION_GLSL } from "./swarmMotion";
 import { SHIFT_GLSL } from "./swarmShift";
 import { FORMATION_NAMES } from "./types";
 
 /**
  * The swarm's one shader, put together from chunks that live beside the TypeScript they are
- * written from: each formation's in its own module, the shift's in swarmShift.ts. Nothing is
+ * written from: each formation's in its own module, the shift's in swarmShift.ts, the drift
+ * and ripple in swarmMotion.ts. Nothing is
  * uploaded per frame but uniforms, and the processor does no per-point work.
  */
 
@@ -41,6 +43,7 @@ export function swarmVertexShader(): string {
   ${FORMATION_SHARED_GLSL}
   ${FORMATION_NAMES.map((name) => FORMATIONS[name].glsl).join("\n")}
   ${SHIFT_GLSL}
+  ${SWARM_MOTION_GLSL}
   ${formationDispatch()}
 
   // Where the point is in swarm space (xyz) and how much of it shows (w). Outside a shift only
@@ -52,6 +55,13 @@ export function swarmVertexShader(): string {
     return mix(leaving, arriving, pointShiftShare(shiftProgress, seeds.stagger));
   }
 
+  // The point's place in its formation, then what the swarm adds whatever the formation: the
+  // drift's currents and any ripple passing. Both are read at the formation's place, so
+  // neither feeds the other.
+  vec3 movedPlace(vec3 place) {
+    return place + driftOffset(place) + ripplePush(place);
+  }
+
   void main() {
     // The frame has no mipmaps and a vertex shader has no derivatives to choose a level from,
     // so the level is named. The coordinate was mirrored into 0..1 when the seeds were made.
@@ -61,7 +71,7 @@ export function swarmVertexShader(): string {
     vec4 placed = swarmPoint(seeds, clock);
     vBrightness = placed.w;
 
-    vec4 viewPosition = modelViewMatrix * vec4(placed.xyz, 1.0);
+    vec4 viewPosition = modelViewMatrix * vec4(movedPlace(placed.xyz), 1.0);
     gl_Position = projectionMatrix * viewPosition;
     gl_PointSize = pointSizePixels(viewPosition, pointDiameter, viewportHeight);
   }
