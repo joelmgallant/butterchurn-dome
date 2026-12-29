@@ -121,4 +121,14 @@ describe("createSwarmScene", () => {
     expect(uniforms.rippleCentre.value.y).toBeCloseTo((orbHeight + fountainHeight) / 2);
     expect(uniforms.rippleCentre.value.z).toBeCloseTo((orbAhead + fountainAhead) / 2);
   });
+
+  it("gives every point a size and a twinkle seed, and twinkles only when the treble is above its average", () => {
+    const { swarm, uniforms, root } = setUp();
+    expect((swarm.object as THREE.Points).geometry.getAttribute("lookSeeds").count).toBe(SWARM_POINT_COUNT);
+    root.add(swarm.object);
+    for (let frames = 0; frames < 30; frames++) swarm.update(frame(1 / 90));
+    expect(uniforms.twinkleStrength.value).toBe(0);
+    for (let frames = 0; frames < 30; frames++) swarm.update(frame(1 / 90, { levels: { bass: 1, mid: 1, treble: 2.5 } }));
+    expect(uniforms.twinkleStrength.value).toBeGreaterThan(0.5);
+  });
 });

@@ -37,6 +37,16 @@ describe("the swarm's own motion in the shader", () => {
   });
 });
 
+describe("the points' look in the shader", () => {
+  const shader = swarmVertexShader();
+
+  it("draws each point at its own size and brightens its colour by its twinkle", () => {
+    expect(shader).toContain("pointDiameter * pointScale(lookSeeds.x)");
+    expect(shader).toContain(".rgb * twinkle(lookSeeds.y, clock)");
+    expect(shader.indexOf("float pointScale(")).toBeLessThan(shader.indexOf("void main()"));
+  });
+});
+
 describe("SWARM_FRAGMENT_SHADER", () => {
   it("weights the colour by the point's brightness, so a dimmed point adds less light", () => {
     expect(SWARM_FRAGMENT_SHADER).toContain("softDisc(gl_PointCoord) * vBrightness");

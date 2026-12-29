@@ -5,6 +5,7 @@ import { createSwarmSeeds } from "./formations/seeds";
 import { bassPulse, wrappedClock } from "./formations/shared";
 import { createAdditivePoints } from "./pointSprite";
 import { RESTING_SWARM_FRAME, advanceSwarmFrame } from "./swarmFrame";
+import { twinkleStrength } from "./swarmLook";
 import type { SwarmAudio } from "./swarmMotion";
 import { SWARM_FRAGMENT_SHADER, swarmVertexShader } from "./swarmShader";
 import { advanceShift, isShifting, requestShift, settledAt, shiftEase, type ShiftState } from "./swarmShift";
@@ -54,6 +55,7 @@ export function createSwarmScene(
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.BufferAttribute(seeds.places, 3));
   geometry.setAttribute("motionSeeds", new THREE.BufferAttribute(seeds.motions, 3));
+  geometry.setAttribute("lookSeeds", new THREE.BufferAttribute(seeds.looks, 2));
   geometry.setAttribute("frameCoordinate", new THREE.BufferAttribute(seeds.frameCoordinates, 2));
 
   let shift = settledAt(FORMATION_NAMES[0]);
@@ -69,6 +71,7 @@ export function createSwarmScene(
     fromFormation: { value: 0 },
     toFormation: { value: 0 },
     shiftProgress: { value: 1 },
+    twinkleStrength: { value: 0 },
     driftClock: { value: 0 },
     rippleCentre: { value: new THREE.Vector3() },
     rippleAges: { value: new THREE.Vector2(...motion.rippleAges) },
@@ -100,6 +103,7 @@ export function createSwarmScene(
       shift = advanceShift(shift, frame.delta);
       uniforms.newestRow.value = waveform.offset.y;
       uniforms.bassPulse.value = bassPulse(motion.audio);
+      uniforms.twinkleStrength.value = twinkleStrength(motion.audio.treble);
       uniforms.driftClock.value = motion.driftClock;
       rippleCentre(shift, uniforms.headHeight.value, uniforms.rippleCentre.value);
       uniforms.rippleAges.value.set(...motion.rippleAges);

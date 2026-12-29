@@ -1,6 +1,7 @@
 import { FORMATIONS } from "./formations/index";
 import { FORMATION_SHARED_GLSL } from "./formations/shared";
 import { POINT_SIZE_GLSL, SOFT_DISC_GLSL } from "./pointSprite";
+import { SWARM_LOOK_GLSL } from "./swarmLook";
 import { SWARM_MOTION_GLSL } from "./swarmMotion";
 import { SHIFT_GLSL } from "./swarmShift";
 import { FORMATION_NAMES } from "./types";
@@ -8,7 +9,7 @@ import { FORMATION_NAMES } from "./types";
 /**
  * The swarm's one shader, put together from chunks that live beside the TypeScript they are
  * written from: each formation's in its own module, the shift's in swarmShift.ts, the drift
- * and ripple in swarmMotion.ts. Nothing is
+ * and ripple in swarmMotion.ts, sizes and twinkle in swarmLook.ts. Nothing is
  * uploaded per frame but uniforms, and the processor does no per-point work.
  */
 
@@ -34,8 +35,10 @@ export function swarmVertexShader(): string {
   uniform float pointDiameter;
   uniform float viewportHeight;
   // three.js counts the points by the attribute named position; here it holds three of the
-  // point's seeds (rise, turn, depth). motionSeeds holds phase, lane and stagger.
+  // point's seeds (rise, turn, depth). motionSeeds holds phase, lane and stagger; lookSeeds
+  // holds size and twinkle.
   attribute vec3 motionSeeds;
+  attribute vec2 lookSeeds;
   attribute vec2 frameCoordinate;
   varying vec3 vColour;
   varying float vBrightness;
@@ -44,6 +47,7 @@ export function swarmVertexShader(): string {
   ${FORMATION_NAMES.map((name) => FORMATIONS[name].glsl).join("\n")}
   ${SHIFT_GLSL}
   ${SWARM_MOTION_GLSL}
+  ${SWARM_LOOK_GLSL}
   ${formationDispatch()}
 
   // Where the point is in swarm space (xyz) and how much of it shows (w). Outside a shift only
@@ -65,7 +69,7 @@ export function swarmVertexShader(): string {
   void main() {
     // The frame has no mipmaps and a vertex shader has no derivatives to choose a level from,
     // so the level is named. The coordinate was mirrored into 0..1 when the seeds were made.
-    vColour = textureLod(map, frameCoordinate, 0.0).rgb;
+    vColour = textureLod(map, frameCoordinate, 0.0).rgb * twinkle(lookSeeds.y, clock);
 
     PointSeeds seeds = PointSeeds(position.x, position.y, position.z, motionSeeds.x, motionSeeds.y, motionSeeds.z);
     vec4 placed = swarmPoint(seeds, clock);
@@ -73,7 +77,7 @@ export function swarmVertexShader(): string {
 
     vec4 viewPosition = modelViewMatrix * vec4(movedPlace(placed.xyz), 1.0);
     gl_Position = projectionMatrix * viewPosition;
-    gl_PointSize = pointSizePixels(viewPosition, pointDiameter, viewportHeight);
+    gl_PointSize = pointSizePixels(viewPosition, pointDiameter * pointScale(lookSeeds.x), viewportHeight);
   }
 `;
 }

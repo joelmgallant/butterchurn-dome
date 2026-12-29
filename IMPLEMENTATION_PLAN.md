@@ -103,7 +103,7 @@ interface Config { /* existing */ autoShift: boolean; streaks: boolean }        
   nothing flashes.
 - Tests: `swarmMotion.test.ts` (size distribution bounds and mean; twinkle is 1 at zero
   treble and bounded above).
-- Status: Not started
+- Status: Complete
 
 ## Stage 4: Galaxy, ribbons, rain, ring
 
