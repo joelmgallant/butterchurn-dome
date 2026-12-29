@@ -17,7 +17,7 @@ const PORT = process.env.CHECK_PORT ?? "7399";
 const BASE = `http://127.0.0.1:${PORT}/`;
 // The default views: every scene with the shared GL context, and again in copy mode, since a
 // scene must work with both kinds of MilkDrop texture.
-const NEW_SCENES = ["tunnel", "particles", "terrain", "shards", "orb", "fountain"];
+const NEW_SCENES = ["tunnel", "particles", "terrain", "shards", "orb", "fountain", "vortex"];
 const SCENE_VIEWS = ["res=1024", ...NEW_SCENES.map((scene) => `res=1024&scene=${scene}`)];
 // A third pass has the room switched on from the start. The flat page has no room to show,
 // but the scenes are handed the same room amount as in a headset, so this draws the dome, the
@@ -40,7 +40,7 @@ const TRANSITION_TIMEOUT_MS = 10_000;
 // changes cannot move the scene under a view that is checking something else.
 const TRACK_SECONDS = 6;
 // Kept in step with SCENE_NAMES in src/web/scenes/types.ts, which a plain script cannot import.
-const SCENE_ORDER = ["dome", "tunnel", "particles", "shards", "terrain", "orb", "fountain"];
+const SCENE_ORDER = ["dome", "tunnel", "particles", "shards", "terrain", "orb", "fountain", "vortex"];
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Polls until the check passes; false when it still has not after the timeout. */
@@ -112,11 +112,18 @@ async function checkView(browser, query, index) {
   const status = () => page.$eval("#status", (element) => element.textContent);
   const scene = startingScene(query);
   const screenshot = `artifacts/check-${index}-${scene}.png`;
-  const before = await status();
   // Polled, like the scene change below: software rendering can take longer than any fixed wait
-  // to draw its first lit frame or to load a preset, and a picture that never comes still fails.
-  const lit = await eventually(async () => !(await page.evaluate(IS_BLACK)), TRANSITION_TIMEOUT_MS);
+  // to draw its first lit frame or to load a preset. A dark preset lights too few of a point
+  // scene's pixels to count, so one more preset is asked for before the picture is called
+  // black: a scene that is broken is black on every preset and still fails.
+  const isLit = () => eventually(async () => !(await page.evaluate(IS_BLACK)), TRANSITION_TIMEOUT_MS);
+  let lit = await isLit();
+  if (!lit) {
+    await page.keyboard.press("n");
+    lit = await isLit();
+  }
   if (!lit) problems.push("the picture is black");
+  const before = await status();
   await page.screenshot({ path: screenshot });
   await page.keyboard.press("n");
   const presetChanged = await eventually(async () => (await status()) !== before, TRANSITION_TIMEOUT_MS);
