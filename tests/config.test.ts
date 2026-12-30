@@ -8,7 +8,7 @@ describe("parseConfig", () => {
   });
 
   it("reads every parameter", () => {
-    expect(parseConfig("?res=1536&tiles=2x1&copy=1&hud=1&scene=shards&auto=0&tunnel=fast&room=1")).toEqual({
+    expect(parseConfig("?res=1536&tiles=2x1&copy=1&hud=1&scene=shards&auto=0&tunnel=fast&room=1&shift=0")).toEqual({
       resolution: 1536,
       tilesAcross: 2,
       tilesDown: 1,
@@ -18,6 +18,7 @@ describe("parseConfig", () => {
       autoScene: false,
       tunnelSpeed: "fast",
       showRoom: true,
+      autoShift: false,
     });
   });
 
@@ -57,6 +58,16 @@ describe("parseConfig", () => {
     expect(parseConfig("?auto=0").autoScene).toBe(false);
     expect(parseConfig("?auto=1").autoScene).toBe(true);
     expect(parseConfig("?auto=off").autoScene).toBe(true);
+  });
+
+  it("lets the swarm change formation on its own unless told shift=0", () => {
+    expect(DEFAULT_CONFIG.autoShift).toBe(true);
+    expect(parseConfig("?shift=0").autoShift).toBe(false);
+    expect(parseConfig("?shift=1").autoShift).toBe(true);
+    expect(parseConfig("?shift=off").autoShift).toBe(true);
+    // The two switches are separate: one is about songs and scenes, the other about big moments.
+    expect(parseConfig("?auto=0").autoShift).toBe(true);
+    expect(parseConfig("?shift=0").autoScene).toBe(true);
   });
 
   it("reads the tunnel speed and falls back to slow", () => {

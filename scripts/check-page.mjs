@@ -50,8 +50,9 @@ const TRANSITION_TIMEOUT_MS = 10_000;
 // inside a frame: a few seconds on an idle machine, well over ten on a busy one.
 const PRESET_TIMEOUT_MS = 30_000;
 // The fake source announces a song every 45 seconds by default. The check asks for a short
-// interval so it can watch one arrive, and opens its views with auto=0 so that those song
-// changes cannot move the scene under a view that is checking something else.
+// interval so it can watch one arrive. It opens its views with auto=0, so that those song
+// changes cannot move the scene under a view that is checking something else, and with
+// shift=0, so that the swarm cannot change formation on its own under one either.
 const TRACK_SECONDS = 6;
 
 /** The scene a query starts in: an unknown or missing name means the dome. */
@@ -61,7 +62,8 @@ function startingScene(query) {
 }
 
 async function checkView(browser, query, index) {
-  const pinned = new URLSearchParams(query).has("auto") ? query : `${query}&auto=0`;
+  const asked = new URLSearchParams(query);
+  const pinned = ["auto", "shift"].reduce((address, name) => (asked.has(name) ? address : `${address}&${name}=0`), query);
   const { page, problems, shownScene, shownRoom } = await openPage(browser, `${BASE}?${pinned}`, SETTLE_MS);
   const status = () => page.$eval("#status", (element) => element.textContent);
   const scene = startingScene(query);

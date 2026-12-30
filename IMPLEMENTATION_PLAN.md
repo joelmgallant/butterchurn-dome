@@ -126,7 +126,7 @@ interface Config { /* existing */ autoShift: boolean; streaks: boolean }        
 - Tests: `moment.test.ts` (fires on a jump after 4 s of quiet; the three never-fires; the
   20 s gap), `config.test.ts` (`shift=0`), a test that the chosen formation is never the
   current one.
-- Status: Not started
+- Status: Complete
 
 ## Stage 6: Streaks, and the frame-rate logger
 

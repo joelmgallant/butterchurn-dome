@@ -26,6 +26,8 @@ export interface SwarmScene extends DomeScene {
    * is nothing to flow, so it takes the formation at once.
    */
   shiftTo(formation: FormationName): void;
+  /** Whether the points are on their way between two formations. */
+  isShifting(): boolean;
 }
 
 /** Where the ripples start during a shift: on the way from one formation's centre to the other's. */
@@ -97,6 +99,7 @@ export function createSwarmScene(
     shiftTo(formation) {
       shift = points.parent ? requestShift(shift, formation) : settledAt(formation);
     },
+    isShifting: () => isShifting(shift),
     /** The swarm stays where it was put when it came in; only the uniforms change. */
     update(frame) {
       anchor(frame);

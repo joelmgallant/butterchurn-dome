@@ -106,6 +106,13 @@ only the latest one waiting is kept. A step between a formation and any other sc
 through black as above. A point keeps its colour, its spot in the MilkDrop frame, through
 every shift.
 
+The swarm also shifts on its own at a big moment in the music: the overall level jumping well
+above its recent average after at least four seconds below it, which is what a drop after a
+quiet passage is. It then flows to another formation chosen at random, at most once every 20
+seconds and not in the page's first 20. It only ever goes from one formation to another, never into or out of the swarm, and
+steady music, loud or quiet, and silence never set it off. Open the page with `shift=0` to
+turn it off.
+
 Whatever the formation, every point is carried a few centimetres along slow swirling currents
 whose pace follows the mids; each beat in the bass sends a ripple out from the middle of the
 formation; and treble above its average makes points flash. Points differ in size: most are
@@ -143,6 +150,7 @@ the only effect is that the dome, tunnel and terrain are drawn see-through over 
 | `hud` | off | `hud=1` starts with the info panel showing |
 | `scene` | `dome` | the scene to start in: `dome`, `tunnel`, `shards`, `terrain`, or one of the swarm's formations; any other name means `dome` |
 | `auto` | on | `auto=0` stops the scene changing when the song changes |
+| `shift` | on | `shift=0` stops the swarm changing formation on its own at big moments in the music |
 | `room` | off | `room=1` starts with the real room showing |
 | `tunnel` | `slow` | how fast the tunnel walls pass: `slow`, `fast` or `still`. Forward motion in VR does not suit everyone |
 

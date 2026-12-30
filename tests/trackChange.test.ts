@@ -76,6 +76,7 @@ describe("a track change in the scene manager", () => {
       name: "particles",
       object: new THREE.Object3D(),
       shiftTo: (formation) => void shifts.push(formation),
+      isShifting: () => false,
       update: () => {},
       dispose: () => {},
     });

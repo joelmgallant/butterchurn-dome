@@ -72,6 +72,14 @@ export function createSceneManager(options: SceneManagerOptions) {
   return {
     current: (): SceneName => state.current,
     brightness: (): number => brightness(state),
+    /**
+     * The formation showing with nothing else going on: no fade in either direction and no
+     * shift running. Null otherwise. It is the only time the swarm may shift on its own.
+     */
+    restingFormation(): FormationName | null {
+      if (state.phase !== "idle" || !isFormationName(state.current) || swarm?.isShifting()) return null;
+      return state.current;
+    },
     request: (scene: SceneName) => apply({ type: "request", scene }),
     next: () => apply({ type: "next" }),
     /**

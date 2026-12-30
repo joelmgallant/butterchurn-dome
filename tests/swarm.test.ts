@@ -53,8 +53,10 @@ describe("createSwarmScene", () => {
     swarm.shiftTo("orb");
     root.add(swarm.object);
     swarm.update(frame(0.01));
+    expect(swarm.isShifting()).toBe(false);
     swarm.shiftTo("fountain");
     expect(swarm.name).toBe("fountain");
+    expect(swarm.isShifting()).toBe(true);
     swarm.update(frame(SHIFT_SECONDS / 2));
     expect(uniforms.fromFormation.value).toBe(formationIndex("orb"));
     expect(uniforms.toFormation.value).toBe(formationIndex("fountain"));
@@ -64,6 +66,7 @@ describe("createSwarmScene", () => {
     expect(between).toBeLessThan(FORMATIONS.fountain.pointDiameter(AVERAGE_AUDIO));
     swarm.update(frame(SHIFT_SECONDS));
     expect(uniforms.shiftProgress.value).toBe(1);
+    expect(swarm.isShifting()).toBe(false);
   });
 
   it("fixes swarm space when it comes in, and leaves it alone on a shift", () => {

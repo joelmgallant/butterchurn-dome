@@ -221,6 +221,8 @@ describe("createSceneManager", () => {
     const changes: SceneName[] = [];
     /** Every formation the swarm was asked for, and whether it was being drawn at the time. */
     const shifts: { formation: FormationName; attached: boolean }[] = [];
+    /** What the fake swarm answers when asked whether a shift is running. */
+    const swarmShifting = { now: false };
     const createScene = (name: SceneName): DomeScene => {
       created.push(name);
       return { name, object: new THREE.Object3D(), update: () => void updated.push(name), dispose: () => {} };
@@ -230,6 +232,7 @@ describe("createSceneManager", () => {
       const object = new THREE.Object3D();
       let formation: FormationName = "particles";
       return {
+        isShifting: () => swarmShifting.now,
         get name() {
           return formation;
         },
@@ -250,7 +253,7 @@ describe("createSceneManager", () => {
       createSwarm,
       onSceneChange: (name) => void changes.push(name),
     });
-    return { root, created, updated, changes, shifts, manager };
+    return { root, created, updated, changes, shifts, swarmShifting, manager };
   }
 
   it("attaches the starting scene and reports it", () => {
@@ -394,5 +397,25 @@ describe("createSceneManager", () => {
     expect(root.children).toEqual([swarmObject]);
     expect(created).toEqual(["swarm", "dome"]);
     expect(shifts[shifts.length - 1]).toEqual({ formation: "orb", attached: false });
+  });
+
+  it("reports the formation at rest only when one is showing and nothing is changing", () => {
+    const { swarmShifting, manager } = setUp("terrain");
+    expect(manager.restingFormation()).toBeNull();
+    manager.next();
+    expect(manager.restingFormation()).toBeNull();
+    manager.update(frame(0.5));
+    manager.update(frame(0.5));
+    // Swapped in and fading up from black: showing, but not at rest yet.
+    expect(manager.current()).toBe("particles");
+    expect(manager.restingFormation()).toBeNull();
+    manager.update(frame(0.5));
+    expect(manager.restingFormation()).toBe("particles");
+
+    swarmShifting.now = true;
+    expect(manager.restingFormation()).toBeNull();
+    swarmShifting.now = false;
+    manager.request("dome");
+    expect(manager.restingFormation()).toBeNull();
   });
 });
