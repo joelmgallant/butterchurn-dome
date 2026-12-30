@@ -7,6 +7,8 @@
 // of the swarm's formations must flow: the picture stays lit and no curtain is drawn. Any other
 // step must draw the curtain.
 // Then it checks the scene change on a song change: with it and, under auto=0, without it.
+// Last, on a second relay (the port after CHECK_PORT), it plays a quiet passage and a drop: the
+// swarm must shift to another formation on it, and under shift=0 must not.
 //
 //   npm run build && npm run check-page                       # every scene three ways, and streaks off
 //   npm run check-page -- "scene=tunnel" "scene=terrain&copy=1"
@@ -14,6 +16,7 @@
 // Screenshots land in artifacts/ (not committed). Without a GPU, set DOME_SOFTWARE_GL=1.
 import { mkdirSync } from "node:fs";
 import puppeteer from "puppeteer";
+import { checkBigMoment } from "./checkBigMoment.mjs";
 import {
   IS_BLACK,
   SCENE_ORDER,
@@ -167,6 +170,7 @@ const results = [];
 try {
   for (const [index, query] of QUERIES.entries()) results.push(await checkView(browser, query, index));
   results.push(await checkSongChange(browser));
+  results.push(await checkBigMoment(browser, String(Number(PORT) + 1)));
 } finally {
   await browser.close();
   source.stop();

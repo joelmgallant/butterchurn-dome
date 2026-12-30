@@ -185,7 +185,9 @@ on a console error, a black picture, or a preset, scene, room or song change tha
 happen, on a step between two formations that goes black or draws the curtain, and on any other
 step that does not. It leaves screenshots in `artifacts/`. By default it opens every scene three times:
 shared, copy mode, and with `room=1`, and then two formations with `streaks=0`. Its views are
-opened with `auto=0` and `shift=0` so that nothing changes the scene under them. On a machine
+opened with `auto=0` and `shift=0` so that nothing changes the scene under them. It ends by
+playing a quiet passage and a drop at a formation, which must shift on it, and again under
+`shift=0`, which must not. On a machine
 without a GPU, set `DOME_SOFTWARE_GL=1`; the whole run then takes about 25 minutes.
 
 `fps-log` watches every dome tab open in the Quest browser and takes each second's sample from

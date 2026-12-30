@@ -1,6 +1,7 @@
 /**
  * Stands in for the Butterchurn+ Cider plugin: synthesises a beat, sends presets from the
- * stock pack, announces a new song now and then, and answers intents. For developing the page
+ * stock pack, announces a new song now and then, and answers intents. Asked to, it plays one
+ * quiet passage and comes back in. For developing the page
  * without Cider running.
  */
 import { createRequire } from "node:module";
@@ -26,6 +27,11 @@ const CYCLE_MS = 15_000;
 const requestedTrackSeconds = Number(process.env.TRACK_SECONDS);
 const TRACK_MS = (requestedTrackSeconds > 0 ? requestedTrackSeconds : 45) * 1000;
 const RETRY_MS = 2_000;
+// The page check sets DROP_AT_SECONDS to hear one big moment: the sound falls to a tenth for
+// the eight seconds before that time and comes back in at it.
+const dropAtSeconds = Number(process.env.DROP_AT_SECONDS);
+const QUIET_BEFORE_DROP_SECONDS = 8;
+const QUIET_VOLUME = 0.1;
 
 const require = createRequire(import.meta.url);
 const pack = require("butterchurn-presets/lib/butterchurnPresets.min.js");
@@ -36,15 +42,22 @@ function toByte(sample: number): number {
   return Math.max(0, Math.min(255, Math.round(128 + 127 * sample)));
 }
 
+/** How loud the sound is at a time: full, but for the quiet passage before a drop that was asked for. */
+function volumeAt(seconds: number): number {
+  const inQuietPassage = seconds >= dropAtSeconds - QUIET_BEFORE_DROP_SECONDS && seconds < dropAtSeconds;
+  return inQuietPassage ? QUIET_VOLUME : 1;
+}
+
 /** A kick on every beat under a steady tone, with the tone out of phase between channels. */
 function synthesise(startSeconds: number) {
   const frame = silentFrame();
   for (let index = 0; index < SAMPLE_COUNT; index++) {
     const seconds = startSeconds + index / SAMPLE_RATE;
     const beatPhase = (seconds % BEAT_SECONDS) / BEAT_SECONDS;
-    const kick = Math.exp(-8 * beatPhase) * Math.sin(2 * Math.PI * 55 * seconds) * 0.8;
-    const tone = Math.sin(2 * Math.PI * 440 * seconds) * 0.12;
-    const hiss = (Math.random() - 0.5) * 0.06;
+    const volume = volumeAt(seconds);
+    const kick = Math.exp(-8 * beatPhase) * Math.sin(2 * Math.PI * 55 * seconds) * 0.8 * volume;
+    const tone = Math.sin(2 * Math.PI * 440 * seconds) * 0.12 * volume;
+    const hiss = (Math.random() - 0.5) * 0.06 * volume;
     frame.left[index] = toByte(kick + tone + hiss);
     frame.right[index] = toByte(kick - tone + hiss);
     frame.mono[index] = toByte(kick + hiss);
