@@ -106,12 +106,14 @@ only the latest one waiting is kept. A step between a formation and any other sc
 through black as above. A point keeps its colour, its spot in the MilkDrop frame, through
 every shift.
 
-The swarm also shifts on its own at a big moment in the music: the overall level jumping well
-above its recent average after at least four seconds below it, which is what a drop after a
-quiet passage is. It then flows to another formation chosen at random, at most once every 20
-seconds and not in the page's first 20. It only ever goes from one formation to another, never into or out of the swarm, and
-steady music, loud or quiet, and silence never set it off. Open the page with `shift=0` to
-turn it off.
+The swarm also shifts on its own at a big moment in the music: the music coming back in after
+a quiet passage, which is what a drop is. Quiet means at least four seconds below 70% of the
+song's long-run level, and coming back in means jumping well above the level of the last few
+seconds. The swarm then flows to another formation chosen at random, at most once every 20
+seconds and not in the page's first 20. It only ever goes from one formation to another, never
+into or out of the swarm. Steady music, loud or quiet, never sets it off, nor does music that
+gets louder and stays louder, nor silence; a song that starts after four seconds of silence
+does. Open the page with `shift=0` to turn it off.
 
 Whatever the formation, every point is carried a few centimetres along slow swirling currents
 whose pace follows the mids; each beat in the bass sends a ripple out from the middle of the

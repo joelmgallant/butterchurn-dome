@@ -5,8 +5,15 @@ import { FORMATION_NAMES } from "../src/web/scenes/types";
 
 const FRAME = 1 / 90;
 const LOUD = { bass: 3, mid: 3, treble: 3 };
-/** Four seconds of quiet behind it and nothing recent: the next loud frames are a big moment. */
-const ABOUT_TO_DROP: MomentState = { level: 0.4, average: 0.5, quietSeconds: 6, riseSeconds: 0, sinceMoment: 60 };
+/** Six seconds of quiet behind it and nothing recent: the next loud frames are a big moment. */
+const ABOUT_TO_DROP: MomentState = {
+  ...RESTING_MOMENT,
+  level: 0.3,
+  loudness: 0.3,
+  average: 0.3,
+  quietSeconds: 6,
+  sinceMoment: 60,
+};
 
 /** Steps until the detector reports its moment, and returns what the step asked for on each frame. */
 function drop(showing: Parameters<typeof autoShiftStep>[3], random: () => number = () => 0) {
