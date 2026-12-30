@@ -34,9 +34,11 @@ function formationDispatch(): string {
 // The earlier place is given the same drift and ripple as the place now, so neither is worked
 // out twice and neither counts as travel: both are small and slow.
 const STREAK_MAIN_GLSL = /* glsl */ `
+    heldSeconds = earlierRainHeld;
     vec4 earlier = swarmPoint(seeds, clock - STREAK_SECONDS, earlierShiftProgress);
     vec4 earlierClip = projectionMatrix * modelViewMatrix * vec4(place - (placed.xyz - earlier.xyz), 1.0);
-    vStreak = pointStreak(travelPixels(gl_Position, earlierClip, viewportHeight), diameterPixels);
+    vec2 travel = appearedSince(placed.w, earlier.w) ? vec2(0.0) : travelPixels(gl_Position, earlierClip, viewportHeight);
+    vStreak = pointStreak(travel, diameterPixels);
     vBrightness *= streakDimming(vStreak.z);
     gl_PointSize = diameterPixels * vStreak.z;`;
 
@@ -57,7 +59,9 @@ export function swarmVertexShader(streaks: boolean): string {
   attribute vec2 frameCoordinate;
   varying vec3 vColour;
   varying float vBrightness;
-  ${streaks ? "uniform float earlierShiftProgress;\n  flat varying vec3 vStreak;" : ""}
+  // How far the rain's clock is held back: advanceRainHold(), stepped on the processor.
+  uniform float rainHeld;
+  ${streaks ? "uniform float earlierShiftProgress;\n  uniform float earlierRainHeld;\n  flat varying vec3 vStreak;" : ""}
   ${POINT_SIZE_GLSL}
   ${FORMATION_SHARED_GLSL}
   ${FORMATION_NAMES.map((name) => FORMATIONS[name].glsl).join("\n")}
@@ -90,6 +94,7 @@ export function swarmVertexShader(streaks: boolean): string {
     vColour = textureLod(map, frameCoordinate, 0.0).rgb * twinkle(lookSeeds.y, clock);
 
     PointSeeds seeds = PointSeeds(position.x, position.y, position.z, motionSeeds.x, motionSeeds.y, motionSeeds.z);
+    heldSeconds = rainHeld;
     vec4 placed = swarmPoint(seeds, clock, shiftProgress);
     vBrightness = placed.w;
 

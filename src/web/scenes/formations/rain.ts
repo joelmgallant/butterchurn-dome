@@ -96,10 +96,8 @@ export function rainPointDiameter(): number {
   return RAIN_POINT_DIAMETER_M;
 }
 
-// rainHeld is how far the rain's clock is held back: advanceRainHold(), stepped on the processor.
+// heldSeconds is how far the rain's clock is held back: advanceRainHold(), stepped on the processor.
 export const RAIN_GLSL = /* glsl */ `
-  uniform float rainHeld;
-
   vec4 rainFormation(PointSeeds seeds, float clock) {
     const float FADE_SHARE = ${glslFloat(RAIN_FADE_SHARE)};
     float radius = sqrt(mix(${glslFloat(RAIN_INNER_RADIUS_M * RAIN_INNER_RADIUS_M)}, ${glslFloat(RAIN_RADIUS_M * RAIN_RADIUS_M)}, seeds.rise));
@@ -107,7 +105,7 @@ export const RAIN_GLSL = /* glsl */ `
     float fallSeconds = mix(${glslFloat(RAIN_MIN_FALL_SECONDS)}, ${glslFloat(RAIN_MAX_FALL_SECONDS)}, seeds.lane);
     // floor(x + 0.5) is how the reference rounds.
     float fallsPerWrap = max(1.0, floor(TIME_WRAP_SECONDS / fallSeconds + 0.5));
-    float fall = fract(fallsPerWrap * (clock - rainHeld) / TIME_WRAP_SECONDS + seeds.phase);
+    float fall = fract(fallsPerWrap * (clock - heldSeconds) / TIME_WRAP_SECONDS + seeds.phase);
     float brightness = smoothstep(0.0, FADE_SHARE, fall) * (1.0 - smoothstep(1.0 - FADE_SHARE, 1.0, fall));
     return vec4(radius * cos(angle), ${glslFloat(RAIN_HEIGHT_M)} * (1.0 - fall), radius * sin(angle), brightness);
   }

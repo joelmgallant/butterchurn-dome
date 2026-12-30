@@ -5,6 +5,8 @@ import {
   STREAK_SECONDS,
   STREAK_SLOW_DIAMETERS,
   STREAK_VERTEX_GLSL,
+  appearedSince,
+  earlierHeldSeconds,
   earlierShiftProgress,
   screenTravel,
   streak,
@@ -110,6 +112,51 @@ describe("earlierShiftProgress", () => {
   });
 });
 
+describe("earlierHeldSeconds", () => {
+  const FRAME = 1 / 72;
+
+  it("is the hold itself while the hold is not changing", () => {
+    expect(earlierHeldSeconds(0, 0, FRAME)).toBe(0);
+    expect(earlierHeldSeconds(0.3, 0.3, FRAME)).toBe(0.3);
+  });
+
+  it("is a moment's less hold while the clock is being held, so a point that hangs has not moved", () => {
+    // Held: the hold grows a second a second, and the formation's own clock stands still.
+    const held = earlierHeldSeconds(0.1 + FRAME, 0.1, FRAME);
+    expect(held).toBeCloseTo(0.1 + FRAME - STREAK_SECONDS);
+    const clock = 50;
+    expect(clock - STREAK_SECONDS - held).toBeCloseTo(clock - (0.1 + FRAME));
+  });
+
+  it("is more hold while the clock is catching up, so a point that hurries is seen to", () => {
+    expect(earlierHeldSeconds(0.2 - FRAME, 0.2, FRAME)).toBeCloseTo(0.2 - FRAME + STREAK_SECONDS);
+  });
+
+  it("is never less than no hold at all", () => {
+    expect(earlierHeldSeconds(FRAME, 0, FRAME)).toBe(0);
+  });
+
+  it("is the hold itself on a frame with no usable time", () => {
+    expect(earlierHeldSeconds(0.2, 0.1, 0)).toBe(0.2);
+    expect(earlierHeldSeconds(0.2, 0.1, Number.NaN)).toBe(0.2);
+  });
+});
+
+describe("appearedSince", () => {
+  it("is true of a point that was not showing a moment earlier: it came from nowhere, not from where it was", () => {
+    // A fountain point back at the base at full brightness, an instant after it faded out where it landed.
+    expect(appearedSince(1, 0.1)).toBe(true);
+    expect(appearedSince(1, 0)).toBe(true);
+  });
+
+  it("is false of a point that was showing then, brighter or dimmer", () => {
+    expect(appearedSince(1, 1)).toBe(false);
+    expect(appearedSince(0.6, 0.9)).toBe(false);
+    expect(appearedSince(0.9, 0.6)).toBe(false);
+    expect(appearedSince(0, 0)).toBe(false);
+  });
+});
+
 describe("streaksDrawn", () => {
   it("draws streaks when asked, and never when not", () => {
     expect(streaksDrawn(true)).toBe(true);
@@ -166,6 +213,7 @@ describe("the shader chunks", () => {
     expect(STREAK_VERTEX_GLSL).toContain("vec3 pointStreak(vec2 travelPixels, float diameterPixels)");
     expect(STREAK_VERTEX_GLSL).toContain("float streakDimming(float stretch)");
     expect(STREAK_VERTEX_GLSL).toContain("vec2 travelPixels(vec4 nowClip, vec4 earlierClip, float viewportHeight)");
+    expect(STREAK_VERTEX_GLSL).toContain("bool appearedSince(float brightnessNow, float brightnessEarlier)");
     expect(STREAK_FRAGMENT_GLSL).toContain("float streakedDisc(vec2 pointCoordinate, vec3 streak)");
   });
 });

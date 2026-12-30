@@ -78,6 +78,21 @@ describe("streaks in the shader", () => {
     expect(withStreaks).toContain("flat varying vec3 vStreak;");
   });
 
+  it("works the earlier place out with the hold the rain had then, and the place now with the hold it has now", () => {
+    const now = withStreaks.indexOf("heldSeconds = rainHeld;");
+    const earlier = withStreaks.indexOf("heldSeconds = earlierRainHeld;");
+    expect(now).toBeGreaterThan(-1);
+    expect(now).toBeLessThan(withStreaks.indexOf("swarmPoint(seeds, clock, shiftProgress)"));
+    expect(earlier).toBeGreaterThan(withStreaks.indexOf("swarmPoint(seeds, clock, shiftProgress)"));
+    expect(earlier).toBeLessThan(withStreaks.indexOf("swarmPoint(seeds, clock - STREAK_SECONDS"));
+    expect(without).toContain("heldSeconds = rainHeld;");
+    expect(without).not.toContain("earlierRainHeld");
+  });
+
+  it("draws a point that has only just appeared as a dot", () => {
+    expect(withStreaks).toContain("appearedSince(placed.w, earlier.w) ? vec2(0.0) : travelPixels(");
+  });
+
   it("is otherwise the same shader", () => {
     expect(withStreaks).toContain("place + driftOffset(place) + ripplePush(place)");
     expect(withStreaks).toContain("pointDiameter * pointScale(lookSeeds.x)");

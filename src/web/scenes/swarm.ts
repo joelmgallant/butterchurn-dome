@@ -9,7 +9,7 @@ import { twinkleStrength } from "./swarmLook";
 import type { SwarmAudio } from "./swarmMotion";
 import { swarmFragmentShader, swarmVertexShader } from "./swarmShader";
 import { advanceShift, isShifting, requestShift, settledAt, shiftEase, type ShiftState } from "./swarmShift";
-import { earlierShiftProgress, streaksDrawn } from "./swarmStreaks";
+import { earlierHeldSeconds, earlierShiftProgress, streaksDrawn } from "./swarmStreaks";
 import { FORMATION_NAMES, type DomeScene, type FormationName, type SceneInputs, type SceneSettings } from "./types";
 
 /**
@@ -79,6 +79,7 @@ export function createSwarmScene(
     twinkleStrength: { value: 0 },
     driftClock: { value: 0 },
     rainHeld: { value: 0 },
+    earlierRainHeld: { value: 0 },
     rippleCentre: { value: new THREE.Vector3() },
     rippleAges: { value: new THREE.Vector2(...motion.rippleAges) },
     pointDiameter: { value: pointDiameter(shift, motion.audio) },
@@ -106,6 +107,7 @@ export function createSwarmScene(
     /** The swarm stays where it was put when it came in; only the uniforms change. */
     update(frame) {
       anchor(frame);
+      const rainHeldLastFrame = motion.rainHeld;
       motion = advanceSwarmFrame(motion, frame.levels, frame.delta);
       shift = advanceShift(shift, frame.delta);
       uniforms.newestRow.value = waveform.offset.y;
@@ -113,6 +115,7 @@ export function createSwarmScene(
       uniforms.twinkleStrength.value = twinkleStrength(motion.audio.treble);
       uniforms.driftClock.value = motion.driftClock;
       uniforms.rainHeld.value = motion.rainHeld;
+      uniforms.earlierRainHeld.value = earlierHeldSeconds(motion.rainHeld, rainHeldLastFrame, frame.delta);
       rippleCentre(shift, uniforms.headHeight.value, uniforms.rippleCentre.value);
       uniforms.rippleAges.value.set(...motion.rippleAges);
       uniforms.clock.value = wrappedClock(frame.seconds);

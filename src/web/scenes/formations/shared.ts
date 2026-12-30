@@ -83,6 +83,9 @@ export const FORMATION_SHARED_GLSL = /* glsl */ `
   uniform float newestRow;
   uniform float headHeight;
   uniform float bassPulse;
+  // FormationExtras.heldSeconds for the evaluation under way. The shader's main sets it before
+  // each: the place now and the place a moment earlier are worked out with different holds.
+  float heldSeconds;
 
   struct PointSeeds {
     float rise;

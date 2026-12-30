@@ -4,7 +4,7 @@ import { FORMATIONS, formationIndex } from "../src/web/scenes/formations/index";
 import { SWARM_POINT_COUNT, createSwarmScene } from "../src/web/scenes/swarm";
 import { swarmFragmentShader, swarmVertexShader } from "../src/web/scenes/swarmShader";
 import { SHIFT_SECONDS } from "../src/web/scenes/swarmShift";
-import { earlierShiftProgress } from "../src/web/scenes/swarmStreaks";
+import { STREAK_SECONDS, earlierShiftProgress } from "../src/web/scenes/swarmStreaks";
 import { AVERAGE_AUDIO, RIPPLE_SECONDS } from "../src/web/scenes/swarmMotion";
 import type { FrameInfo, SceneSettings } from "../src/web/scenes/types";
 
@@ -157,5 +157,21 @@ describe("createSwarmScene", () => {
     expect(uniforms.earlierShiftProgress.value).toBeLessThan(uniforms.shiftProgress.value);
     swarm.update(frame(SHIFT_SECONDS));
     expect(uniforms.earlierShiftProgress.value).toBe(1);
+  });
+
+  it("tells the shader the hold the rain had a moment earlier: less while it hangs on a beat", () => {
+    const { swarm, uniforms, root } = setUp();
+    root.add(swarm.object);
+    const quiet = { bass: 1, mid: 1, treble: 1 };
+    for (let settle = 0; settle < 60; settle++) swarm.update(frame(1 / 60, { levels: quiet }));
+    expect(uniforms.rainHeld.value).toBe(0);
+    expect(uniforms.earlierRainHeld.value).toBe(0);
+    // A beat: the rain hangs, its clock held back a frame's worth more each frame.
+    swarm.update(frame(1 / 60, { levels: { bass: 3, mid: 1, treble: 1 } }));
+    swarm.update(frame(1 / 60, { levels: quiet }));
+    swarm.update(frame(1 / 60, { levels: quiet }));
+    swarm.update(frame(1 / 60, { levels: quiet }));
+    expect(uniforms.rainHeld.value).toBeGreaterThan(STREAK_SECONDS);
+    expect(uniforms.earlierRainHeld.value).toBeCloseTo(uniforms.rainHeld.value - STREAK_SECONDS);
   });
 });

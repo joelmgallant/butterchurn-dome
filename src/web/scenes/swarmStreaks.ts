@@ -39,6 +39,27 @@ export function earlierShiftProgress(progress: number, shifting: boolean): numbe
   return shifting ? Math.max(0, progress - STREAK_SECONDS / SHIFT_SECONDS) : 1;
 }
 
+/**
+ * How far a formation's clock was held back a moment earlier, from the hold now and on the
+ * last frame. The rain hangs on a beat by holding its clock, and then catches up: worked out
+ * with today's hold, a hanging raindrop's earlier place would be up the line it is not falling
+ * down, and it would be drawn as a streak while standing still.
+ */
+export function earlierHeldSeconds(heldNow: number, heldLastFrame: number, deltaSeconds: number): number {
+  if (!(deltaSeconds > 0)) return heldNow;
+  const heldPerSecond = (heldNow - heldLastFrame) / deltaSeconds;
+  return Math.max(0, heldNow - heldPerSecond * STREAK_SECONDS);
+}
+
+/**
+ * Whether a point was not showing a moment earlier and is now. Such a point has not travelled
+ * from where it was: a fountain point fades out where it lands and starts again at the base,
+ * and a streak between the two would point across the fountain at a point that is rising.
+ */
+export function appearedSince(brightnessNow: number, brightnessEarlier: number): boolean {
+  return brightnessEarlier < 0.5 * brightnessNow;
+}
+
 /** Closer than this to the viewer's own plane, or behind it, a point has no place on the screen. */
 const NEAREST_CLIP_W = 1e-3;
 
@@ -101,8 +122,8 @@ export function streakDimming(stretch: number): number {
   return 1 / (1 + (4 / Math.PI) * (stretch - 1));
 }
 
-// The vertex shader's part: screenTravel(), streak() and streakDimming(). A streak is passed
-// about as one vector: xy is the direction, z the stretch.
+// The vertex shader's part: screenTravel(), appearedSince(), streak() and streakDimming(). A
+// streak is passed about as one vector: xy is the direction, z the stretch.
 export const STREAK_VERTEX_GLSL = /* glsl */ `
   const float STREAK_SECONDS = ${glslFloat(STREAK_SECONDS)};
 
@@ -111,6 +132,10 @@ export const STREAK_VERTEX_GLSL = /* glsl */ `
     if (nowClip.w < ${glslFloat(NEAREST_CLIP_W)} || earlierClip.w < ${glslFloat(NEAREST_CLIP_W)}) return vec2(0.0);
     vec2 viewport = vec2(viewportHeight * projectionMatrix[1][1] / projectionMatrix[0][0], viewportHeight);
     return (nowClip.xy / nowClip.w - earlierClip.xy / earlierClip.w) * 0.5 * viewport;
+  }
+
+  bool appearedSince(float brightnessNow, float brightnessEarlier) {
+    return brightnessEarlier < 0.5 * brightnessNow;
   }
 
   vec3 pointStreak(vec2 travelPixels, float diameterPixels) {
