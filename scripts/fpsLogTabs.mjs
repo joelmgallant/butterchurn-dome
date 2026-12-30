@@ -19,6 +19,18 @@ export function watchedIndex(statuses) {
   return presenting === -1 ? 0 : presenting;
 }
 
+/** How old a tab's last answer may be and still stand for the tab now: a little over one poll. */
+export const ANSWER_MAX_AGE_MS = 1500;
+
+/**
+ * A tab's status for this second, given its last answer and when it came: nothing once the
+ * answer is stale. Tabs are asked and never waited for, because a tab the browser has put to
+ * sleep does not answer, and waiting on it would stretch every second of the log.
+ */
+export function freshStatus(answer, nowMs) {
+  return answer && nowMs - answer.at <= ANSWER_MAX_AGE_MS ? answer.status : undefined;
+}
+
 /** The swarm's formation a scene name stands for, or "-" for a scene that is not the swarm. */
 export function formationOf(scene) {
   return FORMATIONS.includes(scene) ? scene : "-";

@@ -25,6 +25,8 @@ export interface LogRow {
   max: number;
 }
 
+export const ANSWER_MAX_AGE_MS: number;
+export function freshStatus<Status>(answer: { status: Status; at: number } | undefined, nowMs: number): Status | undefined;
 export function domeTabs<Tab extends Partial<DebugTab>>(tabs: Tab[], fragment: string): Tab[];
 export function watchedIndex(statuses: (Pick<StatusSample, "presenting"> | undefined)[]): number;
 export function formationOf(scene: string): string;

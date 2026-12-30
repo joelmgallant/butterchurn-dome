@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { domeTabs, formationOf, rowFor, sampleKey, watchedIndex, type StatusSample } from "../scripts/fpsLogTabs.mjs";
+import {
+  ANSWER_MAX_AGE_MS,
+  domeTabs,
+  formationOf,
+  freshStatus,
+  rowFor,
+  sampleKey,
+  watchedIndex,
+  type StatusSample,
+} from "../scripts/fpsLogTabs.mjs";
 
 const sample = (overrides: Partial<StatusSample> = {}): StatusSample => ({
   text: "Live from Cider · Geiss · Spiral Artifact",
@@ -39,6 +48,28 @@ describe("watchedIndex", () => {
   it("passes over a tab that did not answer", () => {
     expect(watchedIndex([undefined, { presenting: true }])).toBe(1);
     expect(watchedIndex([undefined, undefined])).toBe(0);
+  });
+});
+
+describe("freshStatus", () => {
+  const status = sample();
+
+  it("is a tab's last answer while that answer is recent", () => {
+    expect(freshStatus({ status, at: 10_000 }, 10_400)).toBe(status);
+    expect(freshStatus({ status, at: 10_000 }, 10_000 + ANSWER_MAX_AGE_MS)).toBe(status);
+  });
+
+  it("is nothing for a tab that has stopped answering, so a tab gone to sleep is not logged as it last was", () => {
+    expect(freshStatus({ status, at: 10_000 }, 10_001 + ANSWER_MAX_AGE_MS)).toBeUndefined();
+  });
+
+  it("is nothing for a tab that has never answered", () => {
+    expect(freshStatus(undefined, 10_000)).toBeUndefined();
+  });
+
+  it("keeps an answer for a little over one second's poll and no longer", () => {
+    expect(ANSWER_MAX_AGE_MS).toBeGreaterThan(1000);
+    expect(ANSWER_MAX_AGE_MS).toBeLessThan(3000);
   });
 });
 

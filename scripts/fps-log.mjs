@@ -10,7 +10,7 @@
 // Needs the headset linked (`dome headset`) and someone wearing it with Enter VR pressed.
 import { execFileSync } from "node:child_process";
 import WebSocket from "ws";
-import { domeTabs, rowFor, sampleKey, watchedIndex } from "./fpsLogTabs.mjs";
+import { domeTabs, freshStatus, rowFor, sampleKey, watchedIndex } from "./fpsLogTabs.mjs";
 
 const FRAGMENT = process.argv[2] ?? "localhost:7333";
 const WANTED_SECONDS = Number(process.argv[3] ?? 150);
@@ -37,28 +37,28 @@ const READ_STATUS = `(() => {
   return { text: status.textContent, fps: Number(status.dataset.fps), presenting: status.dataset.presenting === "true", scene: status.dataset.scene ?? "dome", room: status.dataset.room ?? "off", streaks: status.dataset.streaks ?? "off" };
 })()`;
 
-/** Opens a tab's debugger and returns a way to read the page's status line through it. */
+/**
+ * Opens a tab's debugger. `ask` asks the page for its status line and does not wait: the
+ * answer, when it comes, is kept with the time it came. A tab the browser has put to sleep
+ * never answers, and must not hold the others up.
+ */
 async function watchTab(tab) {
   const debug = new WebSocket(tab.webSocketDebuggerUrl);
   await new Promise((resolve, reject) => {
     debug.on("open", resolve);
     debug.on("error", reject);
   });
-  let nextId = 1;
-  const pending = new Map();
+  let asked = 0;
+  let answer;
   debug.on("message", (data) => {
-    const message = JSON.parse(data.toString());
-    pending.get(message.id)?.(message.result?.result?.value);
-    pending.delete(message.id);
+    const status = JSON.parse(data.toString()).result?.result?.value;
+    if (status) answer = { status, at: Date.now() };
   });
-  const readStatus = () =>
-    new Promise((resolve) => {
-      const id = nextId++;
-      pending.set(id, resolve);
-      debug.send(JSON.stringify({ id, method: "Runtime.evaluate", params: { expression: READ_STATUS, returnByValue: true } }));
-    });
-  // A tab the browser has put to sleep never answers; it must not hold the others up.
-  return { url: tab.url, readStatus: () => Promise.race([readStatus(), wait(3000)]), close: () => debug.close() };
+  const ask = () => {
+    if (debug.readyState !== WebSocket.OPEN) return;
+    debug.send(JSON.stringify({ id: ++asked, method: "Runtime.evaluate", params: { expression: READ_STATUS, returnByValue: true } }));
+  };
+  return { url: tab.url, ask, status: () => freshStatus(answer, Date.now()), close: () => debug.close() };
 }
 
 // Every dome tab is watched, because stale ones pile up in the Quest browser and the first one
@@ -75,8 +75,9 @@ const secondsByTab = new Map();
 let waited = 0;
 let presentingSeconds = 0;
 while (presentingSeconds < WANTED_SECONDS && waited < WAIT_FOR_VR_SECONDS) {
+  watched.forEach((tab) => tab.ask());
   await wait(1000);
-  const statuses = await Promise.all(watched.map((tab) => tab.readStatus()));
+  const statuses = watched.map((tab) => tab.status());
   const index = watchedIndex(statuses);
   const sample = statuses[index];
   if (!sample?.presenting) {
