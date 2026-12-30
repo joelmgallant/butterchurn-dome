@@ -25,10 +25,18 @@ describe("pointScale", () => {
     expect(pointScale(1)).toBe(MAX_POINT_SCALE);
   });
 
-  it("keeps the average size about where it was, so the swarm's brightness does not jump", () => {
+  it("keeps the average width of a point where it was", () => {
     const mean = scales.reduce((sum, scale) => sum + scale, 0) / COUNT;
     expect(mean).toBeGreaterThan(0.95);
     expect(mean).toBeLessThan(1.05);
+  });
+
+  it("adds about a third more light than points all of one size: light goes by area, not width", () => {
+    // Known and left for the headset pass to settle: the same average width, spread this
+    // unevenly, covers more of the picture. If this number moves, the swarm's brightness has.
+    const meanArea = scales.reduce((sum, scale) => sum + scale * scale, 0) / COUNT;
+    expect(meanArea).toBeGreaterThan(1.3);
+    expect(meanArea).toBeLessThan(1.42);
   });
 
   it("makes most points small and a few large", () => {

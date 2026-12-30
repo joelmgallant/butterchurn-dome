@@ -55,12 +55,12 @@ function current(across: number, wave: number, cyclesPerWrap: number, driftClock
 export function driftOffset(place: Place, driftClock: number): Place {
   const [slow, quick] = DRIFT_WAVES;
   const [first, second, third] = DRIFT_CYCLES_PER_WRAP;
-  const p = DRIFT_PHASES;
+  const phases = DRIFT_PHASES;
   const half = DRIFT_REACH_M / 2;
   return {
-    x: half * (current(place.y, slow, first, driftClock, p[0]) + current(place.z, quick, second, driftClock, p[1])),
-    y: half * (current(place.z, slow, third, driftClock, p[2]) + current(place.x, quick, first, driftClock, p[3])),
-    z: half * (current(place.x, slow, second, driftClock, p[4]) + current(place.y, quick, third, driftClock, p[5])),
+    x: half * (current(place.y, slow, first, driftClock, phases[0]) + current(place.z, quick, second, driftClock, phases[1])),
+    y: half * (current(place.z, slow, third, driftClock, phases[2]) + current(place.x, quick, first, driftClock, phases[3])),
+    z: half * (current(place.x, slow, second, driftClock, phases[4]) + current(place.y, quick, third, driftClock, phases[5])),
   };
 }
 
