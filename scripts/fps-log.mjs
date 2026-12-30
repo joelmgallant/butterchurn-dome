@@ -1,14 +1,16 @@
 // Logs the page's frame rate on the headset while it is presenting in VR, grouped by scene,
-// by whether the room is showing, and by preset.
-// It reads the dome tab over the Quest browser's debug port (never any other tab) and asks
-// the relay for a new preset every few seconds so a run covers several.
+// by the swarm's formation, by whether streaks are on, by whether the room is showing, and by
+// preset. It reads the dome tabs over the Quest browser's debug port (never any other tab),
+// takes each sample from whichever of them is presenting, and asks the relay for a new preset
+// every few seconds so a run covers several.
 //
-//   npm run fps-log                 # 150 seconds of VR, the first dome tab it finds
-//   npm run fps-log -- res=2048 90  # the tab whose address contains "res=2048", 90 seconds
+//   npm run fps-log                 # 150 seconds of VR, among every dome tab it finds
+//   npm run fps-log -- res=2048 90  # among tabs whose address contains "res=2048", 90 seconds
 //
 // Needs the headset linked (`dome headset`) and someone wearing it with Enter VR pressed.
 import { execFileSync } from "node:child_process";
 import WebSocket from "ws";
+import { domeTabs, rowFor, sampleKey, watchedIndex } from "./fpsLogTabs.mjs";
 
 const FRAGMENT = process.argv[2] ?? "localhost:7333";
 const WANTED_SECONDS = Number(process.argv[3] ?? 150);
@@ -27,62 +29,70 @@ function linkedHeadset() {
 
 execFileSync("adb", ["-s", linkedHeadset(), "forward", `tcp:${DEBUG_PORT}`, "localabstract:chrome_devtools_remote"]);
 await wait(1000);
-const tabs = await (await fetch(`http://127.0.0.1:${DEBUG_PORT}/json`)).json();
-const tab = tabs.find((candidate) => candidate.type === "page" && candidate.url.includes(FRAGMENT));
-if (!tab) throw new Error(`no headset tab whose address contains "${FRAGMENT}"`);
+const tabs = domeTabs(await (await fetch(`http://127.0.0.1:${DEBUG_PORT}/json`)).json(), FRAGMENT);
+if (tabs.length === 0) throw new Error(`no headset tab whose address contains "${FRAGMENT}"`);
 
-const debug = new WebSocket(tab.webSocketDebuggerUrl);
-await new Promise((resolve, reject) => {
-  debug.on("open", resolve);
-  debug.on("error", reject);
-});
-let nextId = 1;
-const pending = new Map();
-debug.on("message", (data) => {
-  const message = JSON.parse(data.toString());
-  pending.get(message.id)?.(message.result?.result?.value);
-});
 const READ_STATUS = `(() => {
   const status = document.querySelector("#status");
-  return { text: status.textContent, fps: Number(status.dataset.fps), presenting: status.dataset.presenting === "true", scene: status.dataset.scene ?? "dome", room: status.dataset.room ?? "off" };
+  return { text: status.textContent, fps: Number(status.dataset.fps), presenting: status.dataset.presenting === "true", scene: status.dataset.scene ?? "dome", room: status.dataset.room ?? "off", streaks: status.dataset.streaks ?? "off" };
 })()`;
-function readStatus() {
-  return new Promise((resolve) => {
-    const id = nextId++;
-    pending.set(id, resolve);
-    debug.send(JSON.stringify({ id, method: "Runtime.evaluate", params: { expression: READ_STATUS, returnByValue: true } }));
+
+/** Opens a tab's debugger and returns a way to read the page's status line through it. */
+async function watchTab(tab) {
+  const debug = new WebSocket(tab.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => {
+    debug.on("open", resolve);
+    debug.on("error", reject);
   });
+  let nextId = 1;
+  const pending = new Map();
+  debug.on("message", (data) => {
+    const message = JSON.parse(data.toString());
+    pending.get(message.id)?.(message.result?.result?.value);
+    pending.delete(message.id);
+  });
+  const readStatus = () =>
+    new Promise((resolve) => {
+      const id = nextId++;
+      pending.set(id, resolve);
+      debug.send(JSON.stringify({ id, method: "Runtime.evaluate", params: { expression: READ_STATUS, returnByValue: true } }));
+    });
+  // A tab the browser has put to sleep never answers; it must not hold the others up.
+  return { url: tab.url, readStatus: () => Promise.race([readStatus(), wait(3000)]), close: () => debug.close() };
 }
 
+// Every dome tab is watched, because stale ones pile up in the Quest browser and the first one
+// found is often not the one being worn: each second's sample comes from whichever is presenting.
+// A tab whose debugger cannot be opened (another tool is attached to it) is left out, not fatal.
+const watched = (await Promise.all(tabs.map((tab) => watchTab(tab).catch(() => null)))).filter(Boolean);
+if (watched.length === 0) throw new Error("no dome tab would let the debugger in");
 const viewer = new WebSocket(RELAY);
 await new Promise((resolve) => viewer.on("open", resolve));
 
-console.error(`Logging ${tab.url}. Waiting for VR...`);
+console.error(`Watching ${watched.length} dome tab(s): ${watched.map((tab) => tab.url).join(", ")}. Waiting for VR...`);
 const samplesByKey = new Map();
+const secondsByTab = new Map();
 let waited = 0;
 let presentingSeconds = 0;
 while (presentingSeconds < WANTED_SECONDS && waited < WAIT_FOR_VR_SECONDS) {
   await wait(1000);
-  const sample = await Promise.race([readStatus(), wait(3000)]);
+  const statuses = await Promise.all(watched.map((tab) => tab.readStatus()));
+  const index = watchedIndex(statuses);
+  const sample = statuses[index];
   if (!sample?.presenting) {
     waited += 1;
     continue;
   }
   presentingSeconds += 1;
-  const preset = sample.text.split(" · ").slice(1).join(" · ");
-  const key = `${sample.scene}\t${sample.room}\t${preset}`;
+  secondsByTab.set(watched[index].url, (secondsByTab.get(watched[index].url) ?? 0) + 1);
+  const key = sampleKey(sample);
   if (!samplesByKey.has(key)) samplesByKey.set(key, []);
   samplesByKey.get(key).push(sample.fps);
   if (presentingSeconds % NEXT_PRESET_EVERY === 0) viewer.send(JSON.stringify({ type: "intent", intent: "random" }));
 }
 
-// The first two samples of a preset cover its crossfade and shader compile.
-const rows = [...samplesByKey.entries()].map(([key, all]) => {
-  const [scene, room, preset] = key.split("\t");
-  const settled = all.length > 3 ? all.slice(2) : all;
-  const average = settled.reduce((sum, fps) => sum + fps, 0) / settled.length;
-  return { scene, room, preset, seconds: all.length, min: Math.min(...settled), avg: Math.round(average), max: Math.max(...settled) };
-});
-console.log(JSON.stringify({ tab: tab.url, presentingSeconds, waitedForVrSeconds: waited, rows }, null, 1));
+const rows = [...samplesByKey.entries()].map(([key, samples]) => rowFor(key, samples));
+const tabsLogged = Object.fromEntries(secondsByTab);
+console.log(JSON.stringify({ tabs: tabsLogged, presentingSeconds, waitedForVrSeconds: waited, rows }, null, 1));
 viewer.close();
-debug.close();
+watched.forEach((tab) => tab.close());

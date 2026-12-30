@@ -141,7 +141,7 @@ interface Config { /* existing */ autoShift: boolean; streaks: boolean }        
 - Tests: reference function for the stretch (zero speed gives a round point, length is
   capped, direction follows travel), `config.test.ts` (`streaks=0`), `check-page` runs a
   formation both ways.
-- Status: Not started
+- Status: Complete
 
 ## Stage 7: Headset pass (from the Mac, with Joel in the headset)
 

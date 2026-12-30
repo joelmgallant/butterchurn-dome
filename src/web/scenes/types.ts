@@ -72,6 +72,8 @@ export interface SceneSettings {
   tilesAcross: number;
   tilesDown: number;
   tunnelSpeed: TunnelSpeed;
+  /** Whether the swarm may draw its fast points as streaks. */
+  streaks: boolean;
 }
 
 export type SceneFactory = (inputs: SceneInputs, settings: SceneSettings) => DomeScene;

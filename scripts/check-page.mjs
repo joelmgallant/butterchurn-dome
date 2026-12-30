@@ -1,13 +1,14 @@
 // Desktop end-to-end check. Starts a relay and the fake source on a spare port, opens the
 // page in headless Chrome once per query string, and fails if the page logs an error, the
 // picture is black, a next-preset request does not come back as a new preset, the page is
-// not in the scene the query asks for, the room toggle is not where the query puts it or does
-// not answer to R, or a next-scene request does not reach the next scene. A step between two
+// not in the scene the query asks for, streaks are not on or off as the query asks, the room
+// toggle is not where the query puts it or does not answer to R, or a next-scene request does
+// not reach the next scene. A step between two
 // of the swarm's formations must flow: the picture stays lit and no curtain is drawn. Any other
 // step must draw the curtain.
 // Then it checks the scene change on a song change: with it and, under auto=0, without it.
 //
-//   npm run build && npm run check-page                       # every scene, shared and copy
+//   npm run build && npm run check-page                       # every scene three ways, and streaks off
 //   npm run check-page -- "scene=tunnel" "scene=terrain&copy=1"
 //
 // Screenshots land in artifacts/ (not committed). Without a GPU, set DOME_SOFTWARE_GL=1.
@@ -33,10 +34,15 @@ const SCENE_VIEWS = ["res=1024", ...SCENE_ORDER.slice(1).map((scene) => `res=102
 // A third pass has the room switched on from the start. The flat page has no room to show,
 // but the scenes are handed the same room amount as in a headset, so this draws the dome, the
 // tunnel and the terrain through their see-through path and every other scene with it set.
+// Last, formations with streaks switched off: the swarm then runs a different shader, which
+// must draw too. Rain is the formation whose points fall fastest, and the step on from the
+// vortex to the galaxy is a shift, which the streaked shader works out differently.
 const DEFAULT_QUERIES = [
   ...SCENE_VIEWS,
   ...SCENE_VIEWS.map((view) => `${view}&copy=1`),
   ...SCENE_VIEWS.map((view) => `${view}&room=1`),
+  "res=1024&scene=rain&streaks=0",
+  "res=1024&scene=vortex&streaks=0",
 ];
 const QUERIES = process.argv.slice(2).length > 0 ? process.argv.slice(2) : DEFAULT_QUERIES;
 const GL_FLAGS = process.env.DOME_SOFTWARE_GL
@@ -64,7 +70,7 @@ function startingScene(query) {
 async function checkView(browser, query, index) {
   const asked = new URLSearchParams(query);
   const pinned = ["auto", "shift"].reduce((address, name) => (asked.has(name) ? address : `${address}&${name}=0`), query);
-  const { page, problems, shownScene, shownRoom } = await openPage(browser, `${BASE}?${pinned}`, SETTLE_MS);
+  const { page, problems, shownScene, shownRoom, shownStreaks } = await openPage(browser, `${BASE}?${pinned}`, SETTLE_MS);
   const status = () => page.$eval("#status", (element) => element.textContent);
   const scene = startingScene(query);
   const screenshot = `artifacts/check-${index}-${scene}.png`;
@@ -88,7 +94,10 @@ async function checkView(browser, query, index) {
   if (!after.startsWith("Live from Cider")) problems.push(`unexpected status: ${after}`);
   const sceneAtStart = await shownScene();
   if (sceneAtStart !== scene) problems.push(`expected scene ${scene}, the page reports ${sceneAtStart}`);
-  const room = new URLSearchParams(query).get("room") === "1" ? "on" : "off";
+  const streaks = asked.get("streaks") === "0" ? "off" : "on";
+  const streaksShown = await shownStreaks();
+  if (streaksShown !== streaks) problems.push(`streaks should be ${streaks}, the page reports ${streaksShown}`);
+  const room = asked.get("room") === "1" ? "on" : "off";
   const roomAtStart = await shownRoom();
   if (roomAtStart !== room) problems.push(`expected the room ${room}, the page reports ${roomAtStart}`);
   // The key is held for a few repeats: a held toggle must flip once, not flicker back.
@@ -122,7 +131,7 @@ async function checkView(browser, query, index) {
   if (!litAgain) problems.push("the picture is black after the scene change");
   await page.screenshot({ path: `artifacts/check-${index}-${scene}-then-${following}.png` });
   await page.close();
-  return { query, scene, sceneAfter, room, roomAfter, screenshot, status: after, problems };
+  return { query, scene, sceneAfter, room, roomAfter, streaks: streaksShown, screenshot, status: after, problems };
 }
 
 /** A song change moves an ordinary page on from its first scene and leaves an auto=0 page alone. */

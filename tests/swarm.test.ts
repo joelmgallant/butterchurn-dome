@@ -2,11 +2,13 @@ import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { FORMATIONS, formationIndex } from "../src/web/scenes/formations/index";
 import { SWARM_POINT_COUNT, createSwarmScene } from "../src/web/scenes/swarm";
+import { swarmFragmentShader, swarmVertexShader } from "../src/web/scenes/swarmShader";
 import { SHIFT_SECONDS } from "../src/web/scenes/swarmShift";
+import { earlierShiftProgress } from "../src/web/scenes/swarmStreaks";
 import { AVERAGE_AUDIO, RIPPLE_SECONDS } from "../src/web/scenes/swarmMotion";
 import type { FrameInfo, SceneSettings } from "../src/web/scenes/types";
 
-const SETTINGS: SceneSettings = { tilesAcross: 4, tilesDown: 2, tunnelSpeed: "slow" };
+const SETTINGS: SceneSettings = { tilesAcross: 4, tilesDown: 2, tunnelSpeed: "slow", streaks: true };
 
 function frame(delta: number, overrides: Partial<FrameInfo> = {}): FrameInfo {
   return {
@@ -20,12 +22,12 @@ function frame(delta: number, overrides: Partial<FrameInfo> = {}): FrameInfo {
   };
 }
 
-function setUp() {
+function setUp(settings: SceneSettings = SETTINGS) {
   const inputs = { texture: new THREE.Texture(), waveform: new THREE.DataTexture(new Uint8Array(4), 2, 2) };
-  const swarm = createSwarmScene(inputs, SETTINGS);
-  const uniforms = ((swarm.object as THREE.Points).material as THREE.ShaderMaterial).uniforms;
+  const swarm = createSwarmScene(inputs, settings);
+  const material = (swarm.object as THREE.Points).material as THREE.ShaderMaterial;
   const root = new THREE.Object3D();
-  return { swarm, uniforms, root };
+  return { swarm, material, uniforms: material.uniforms, root };
 }
 
 describe("createSwarmScene", () => {
@@ -133,5 +135,27 @@ describe("createSwarmScene", () => {
     expect(uniforms.twinkleStrength.value).toBe(0);
     for (let frames = 0; frames < 30; frames++) swarm.update(frame(1 / 90, { levels: { bass: 1, mid: 1, treble: 2.5 } }));
     expect(uniforms.twinkleStrength.value).toBeGreaterThan(0.5);
+  });
+
+  it("is built with the streak shaders when streaks are on and the plain ones when they are off", () => {
+    const streaked = setUp().material;
+    expect(streaked.vertexShader).toBe(swarmVertexShader(true));
+    expect(streaked.fragmentShader).toBe(swarmFragmentShader(true));
+    const plain = setUp({ ...SETTINGS, streaks: false }).material;
+    expect(plain.vertexShader).toBe(swarmVertexShader(false));
+    expect(plain.fragmentShader).toBe(swarmFragmentShader(false));
+  });
+
+  it("tells the shader how far a shift had got a moment earlier", () => {
+    const { swarm, uniforms, root } = setUp();
+    root.add(swarm.object);
+    swarm.update(frame(0.01));
+    expect(uniforms.earlierShiftProgress.value).toBe(1);
+    swarm.shiftTo("fountain");
+    swarm.update(frame(SHIFT_SECONDS / 2));
+    expect(uniforms.earlierShiftProgress.value).toBeCloseTo(earlierShiftProgress(0.5, true));
+    expect(uniforms.earlierShiftProgress.value).toBeLessThan(uniforms.shiftProgress.value);
+    swarm.update(frame(SHIFT_SECONDS));
+    expect(uniforms.earlierShiftProgress.value).toBe(1);
   });
 });

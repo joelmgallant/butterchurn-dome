@@ -118,6 +118,14 @@ whose pace follows the mids; each beat in the bass sends a ripple out from the m
 formation; and treble above its average makes points flash. Points differ in size: most are
 small and a few are large.
 
+A point crossing the view fast is drawn as a streak along its direction of travel: a falling
+raindrop, a point near the middle of the vortex, every point during a shift. A slow point stays
+a round dot, a streak is at most five times as long as the dot is wide, and it is dimmed by as
+much as it is stretched, so streaks add no light. To find a point's travel the shader works
+its place out twice, which makes streaks the most expensive thing the swarm does: `streaks=0`
+builds the shader without any of it. (`STREAKS_ENABLED` in `scenes/swarmStreaks.ts` does the
+same for every page.)
+
 The swarm is placed once, when it comes in from another scene (and again on entering or
 leaving the headset): on the floor under the viewer, facing the way they are facing at that
 moment. It then stays there in the room, whatever formation it takes.
@@ -151,6 +159,7 @@ the only effect is that the dome, tunnel and terrain are drawn see-through over 
 | `scene` | `dome` | the scene to start in: `dome`, `tunnel`, `shards`, `terrain`, or one of the swarm's formations; any other name means `dome` |
 | `auto` | on | `auto=0` stops the scene changing when the song changes |
 | `shift` | on | `shift=0` stops the swarm changing formation on its own at big moments in the music |
+| `streaks` | on | `streaks=0` draws the swarm's fast points as round dots, not streaks, and saves what streaks cost |
 | `room` | off | `room=1` starts with the real room showing |
 | `tunnel` | `slow` | how fast the tunnel walls pass: `slow`, `fast` or `still`. Forward motion in VR does not suit everyone |
 
@@ -166,14 +175,20 @@ npm test            # unit tests
 npm run typecheck
 npm run dev         # page with hot reload on :5173, proxied to a running relay
 npm run build && npm run check-page -- "scene=tunnel" "scene=terrain&copy=1"
-npm run fps-log     # frame rate on the headset, per scene, room state and preset
+npm run fps-log     # frame rate on the headset, per scene, formation, streaks, room state and preset
 ```
 
 `check-page` opens each view in headless Chrome against its own relay and fake source, fails
 on a console error, a black picture, or a preset, scene, room or song change that does not
 happen, on a step between two formations that goes black or draws the curtain, and on any other
 step that does not. It leaves screenshots in `artifacts/`. By default it opens every scene three times:
-shared, copy mode, and with `room=1`. On a machine without a GPU, set `DOME_SOFTWARE_GL=1`.
+shared, copy mode, and with `room=1`, and then two formations with `streaks=0`. Its views are
+opened with `auto=0` and `shift=0` so that nothing changes the scene under them. On a machine
+without a GPU, set `DOME_SOFTWARE_GL=1`; the whole run then takes about 25 minutes.
+
+`fps-log` watches every dome tab open in the Quest browser and takes each second's sample from
+the one that is presenting, so a stale tab left open does not get logged in place of the one
+being worn. Its rows say which formation the swarm was in and whether streaks were on.
 Headless Chrome has no headset, so the mixed-reality session and how anything looks over a
 real room are only ever checked on the Quest.
 

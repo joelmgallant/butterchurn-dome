@@ -22,6 +22,8 @@ export interface Config {
   showRoom: boolean;
   /** Let the swarm shift to another formation on its own at a big moment in the music. */
   autoShift: boolean;
+  /** Draw the swarm's fast points as streaks. The most expensive thing the swarm does. */
+  streaks: boolean;
 }
 
 export const DEFAULT_CONFIG: Readonly<Config> = Object.freeze({
@@ -36,6 +38,7 @@ export const DEFAULT_CONFIG: Readonly<Config> = Object.freeze({
   tunnelSpeed: "slow",
   showRoom: false,
   autoShift: true,
+  streaks: true,
 });
 
 const MIN_RESOLUTION = 512;
@@ -80,5 +83,6 @@ export function parseConfig(search: string): Config {
     tunnelSpeed: readTunnelSpeed(params.get("tunnel")),
     showRoom: params.get("room") === "1",
     autoShift: params.get("shift") !== "0",
+    streaks: params.get("streaks") !== "0",
   };
 }

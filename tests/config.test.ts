@@ -8,7 +8,7 @@ describe("parseConfig", () => {
   });
 
   it("reads every parameter", () => {
-    expect(parseConfig("?res=1536&tiles=2x1&copy=1&hud=1&scene=shards&auto=0&tunnel=fast&room=1&shift=0")).toEqual({
+    expect(parseConfig("?res=1536&tiles=2x1&copy=1&hud=1&scene=shards&auto=0&tunnel=fast&room=1&shift=0&streaks=0")).toEqual({
       resolution: 1536,
       tilesAcross: 2,
       tilesDown: 1,
@@ -19,6 +19,7 @@ describe("parseConfig", () => {
       tunnelSpeed: "fast",
       showRoom: true,
       autoShift: false,
+      streaks: false,
     });
   });
 
@@ -68,6 +69,13 @@ describe("parseConfig", () => {
     // The two switches are separate: one is about songs and scenes, the other about big moments.
     expect(parseConfig("?auto=0").autoShift).toBe(true);
     expect(parseConfig("?shift=0").autoScene).toBe(true);
+  });
+
+  it("draws streaks unless told streaks=0", () => {
+    expect(DEFAULT_CONFIG.streaks).toBe(true);
+    expect(parseConfig("?streaks=0").streaks).toBe(false);
+    expect(parseConfig("?streaks=1").streaks).toBe(true);
+    expect(parseConfig("?streaks=no").streaks).toBe(true);
   });
 
   it("reads the tunnel speed and falls back to slow", () => {

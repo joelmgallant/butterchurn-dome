@@ -7,8 +7,9 @@ import { createAdditivePoints } from "./pointSprite";
 import { RESTING_SWARM_FRAME, advanceSwarmFrame } from "./swarmFrame";
 import { twinkleStrength } from "./swarmLook";
 import type { SwarmAudio } from "./swarmMotion";
-import { SWARM_FRAGMENT_SHADER, swarmVertexShader } from "./swarmShader";
+import { swarmFragmentShader, swarmVertexShader } from "./swarmShader";
 import { advanceShift, isShifting, requestShift, settledAt, shiftEase, type ShiftState } from "./swarmShift";
+import { earlierShiftProgress, streaksDrawn } from "./swarmStreaks";
 import { FORMATION_NAMES, type DomeScene, type FormationName, type SceneInputs, type SceneSettings } from "./types";
 
 /**
@@ -51,8 +52,9 @@ function pointDiameter(shift: ShiftState, audio: SwarmAudio): number {
  */
 export function createSwarmScene(
   { texture, waveform }: SceneInputs,
-  { tilesAcross, tilesDown }: SceneSettings,
+  { tilesAcross, tilesDown, streaks: streaksAsked }: SceneSettings,
 ): SwarmScene {
+  const streaks = streaksDrawn(streaksAsked);
   const seeds = createSwarmSeeds({ count: SWARM_POINT_COUNT, tilesAcross, tilesDown, seed: SEED });
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.BufferAttribute(seeds.places, 3));
@@ -73,6 +75,7 @@ export function createSwarmScene(
     fromFormation: { value: 0 },
     toFormation: { value: 0 },
     shiftProgress: { value: 1 },
+    earlierShiftProgress: { value: 1 },
     twinkleStrength: { value: 0 },
     driftClock: { value: 0 },
     rainHeld: { value: 0 },
@@ -82,8 +85,8 @@ export function createSwarmScene(
     viewportHeight: { value: 1 },
   };
   const { points, material } = createAdditivePoints(geometry, uniforms, {
-    vertexShader: swarmVertexShader(),
-    fragmentShader: SWARM_FRAGMENT_SHADER,
+    vertexShader: swarmVertexShader(streaks),
+    fragmentShader: swarmFragmentShader(streaks),
   });
 
   // Swarm space is fixed here, when the swarm comes in, and not on a shift: nothing jumps.
@@ -116,6 +119,7 @@ export function createSwarmScene(
       uniforms.fromFormation.value = formationIndex(shift.from);
       uniforms.toFormation.value = formationIndex(shift.to);
       uniforms.shiftProgress.value = isShifting(shift) ? shift.progress : 1;
+      uniforms.earlierShiftProgress.value = earlierShiftProgress(shift.progress, isShifting(shift));
       uniforms.pointDiameter.value = pointDiameter(shift, motion.audio);
     },
     dispose() {

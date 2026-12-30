@@ -15,6 +15,7 @@ import { advanceRoomView, initialRoomView, toggleRoom } from "./roomView";
 import { createSceneManager } from "./sceneManager";
 import { sceneFactory } from "./scenes/registry";
 import { createSwarmScene } from "./scenes/swarm";
+import { streaksDrawn } from "./scenes/swarmStreaks";
 import type { SceneInputs } from "./scenes/types";
 import { backdropRoomAmount, createEnterButton, readyToPlaceAgain } from "./session";
 import { createStatus } from "./status";
@@ -64,6 +65,7 @@ enableDragLook(canvas, camera);
 
 let roomView = initialRoomView(config.showRoom);
 status.setRoom(roomView.showRoom);
+status.setStreaks(streaksDrawn(config.streaks));
 
 const silence = silentFrame();
 let audio: AudioFrame = silence;

@@ -1,10 +1,9 @@
 // What the page check is built from: see check-page.mjs.
 import { spawn } from "node:child_process";
+import { FORMATIONS, SCENE_ORDER } from "./sceneNames.mjs";
 
-// Kept in step with SCENE_NAMES and FORMATION_NAMES in src/web/scenes/types.ts, and with
-// SHIFT_SECONDS in src/web/scenes/swarmShift.ts, which a plain script cannot import.
-export const FORMATIONS = ["particles", "orb", "fountain", "vortex", "galaxy", "ribbons", "rain", "ring"];
-export const SCENE_ORDER = ["dome", "tunnel", "shards", "terrain", ...FORMATIONS];
+export { SCENE_ORDER };
+// Kept in step with SHIFT_SECONDS in src/web/scenes/swarmShift.ts, which a plain script cannot import.
 export const SHIFT_MS = 2000;
 
 export const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -81,5 +80,6 @@ export async function openPage(browser, address, settleMs) {
   await wait(settleMs);
   const shownScene = () => page.$eval("#status", (element) => element.dataset.scene);
   const shownRoom = () => page.$eval("#status", (element) => element.dataset.room);
-  return { page, problems, shownScene, shownRoom };
+  const shownStreaks = () => page.$eval("#status", (element) => element.dataset.streaks);
+  return { page, problems, shownScene, shownRoom, shownStreaks };
 }

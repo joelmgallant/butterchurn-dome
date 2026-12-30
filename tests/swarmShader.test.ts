@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { FORMATIONS, formationIndex } from "../src/web/scenes/formations/index";
-import { SWARM_FRAGMENT_SHADER, swarmVertexShader } from "../src/web/scenes/swarmShader";
+import { swarmFragmentShader, swarmVertexShader } from "../src/web/scenes/swarmShader";
 import { FORMATION_NAMES } from "../src/web/scenes/types";
 
 describe("swarmVertexShader", () => {
-  const shader = swarmVertexShader();
+  const shader = swarmVertexShader(false);
 
   it("holds every formation's chunk, and picks each by its number", () => {
     for (const name of FORMATION_NAMES) {
@@ -21,14 +21,14 @@ describe("swarmVertexShader", () => {
   });
 
   it("works out the formation being left only during a shift", () => {
-    const untilSettledReturn = shader.slice(shader.indexOf("vec4 swarmPoint("), shader.indexOf("if (shiftProgress >= 1.0) return"));
+    const untilSettledReturn = shader.slice(shader.indexOf("vec4 swarmPoint("), shader.indexOf("if (progress >= 1.0) return"));
     expect(untilSettledReturn).toContain("formationPoint(toFormation");
     expect(untilSettledReturn).not.toContain("formationPoint(fromFormation");
   });
 });
 
 describe("the swarm's own motion in the shader", () => {
-  const shader = swarmVertexShader();
+  const shader = swarmVertexShader(false);
 
   it("adds the drift and the ripple to the point's place in its formation", () => {
     expect(shader).toContain("place + driftOffset(place) + ripplePush(place)");
@@ -38,7 +38,7 @@ describe("the swarm's own motion in the shader", () => {
 });
 
 describe("the points' look in the shader", () => {
-  const shader = swarmVertexShader();
+  const shader = swarmVertexShader(false);
 
   it("draws each point at its own size and brightens its colour by its twinkle", () => {
     expect(shader).toContain("pointDiameter * pointScale(lookSeeds.x)");
@@ -47,8 +47,39 @@ describe("the points' look in the shader", () => {
   });
 });
 
-describe("SWARM_FRAGMENT_SHADER", () => {
+describe("swarmFragmentShader", () => {
   it("weights the colour by the point's brightness, so a dimmed point adds less light", () => {
-    expect(SWARM_FRAGMENT_SHADER).toContain("softDisc(gl_PointCoord) * vBrightness");
+    expect(swarmFragmentShader(false)).toContain("softDisc(gl_PointCoord) * vBrightness");
+    expect(swarmFragmentShader(true)).toContain("streakedDisc(gl_PointCoord, vStreak) * vBrightness");
+  });
+});
+
+describe("streaks in the shader", () => {
+  const withStreaks = swarmVertexShader(true);
+  const without = swarmVertexShader(false);
+
+  it("works the point's place out a second time, a moment earlier, only when streaks are on", () => {
+    expect(withStreaks).toContain("swarmPoint(seeds, clock - STREAK_SECONDS, earlierShiftProgress)");
+    expect(withStreaks.match(/swarmPoint\(seeds, /g)).toHaveLength(2);
+    expect(without.match(/swarmPoint\(seeds, /g)).toHaveLength(1);
+  });
+
+  it("leaves no trace of streaks in the shader without them", () => {
+    for (const shader of [without, swarmFragmentShader(false)]) {
+      expect(shader).not.toMatch(/streak/i);
+      expect(shader).not.toContain("earlierShiftProgress");
+    }
+  });
+
+  it("stretches the point's square, dims it by its stretch, and hands the streak to the fragment shader", () => {
+    expect(withStreaks).toContain("gl_PointSize = diameterPixels * vStreak.z;");
+    expect(withStreaks).toContain("vBrightness *= streakDimming(vStreak.z);");
+    expect(swarmFragmentShader(true)).toContain("flat varying vec3 vStreak;");
+    expect(withStreaks).toContain("flat varying vec3 vStreak;");
+  });
+
+  it("is otherwise the same shader", () => {
+    expect(withStreaks).toContain("place + driftOffset(place) + ripplePush(place)");
+    expect(withStreaks).toContain("pointDiameter * pointScale(lookSeeds.x)");
   });
 });
