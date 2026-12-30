@@ -123,6 +123,22 @@ describe("rippleStrength", () => {
   });
 });
 
+describe("a ripple's first moments", () => {
+  it("starts from nothing, so the points near the centre are not thrown outward on the frame of the beat", () => {
+    for (const distance of [0, 0.1, 0.3, 0.49]) expect(rippleStrength(distance, 0)).toBe(0);
+    // A frame in at 72 frames a second, it has barely begun.
+    expect(rippleStrength(0.1, 1 / 72)).toBeLessThan(0.2);
+  });
+
+  it("grows smoothly to its full strength within a tenth of a second", () => {
+    const ages = [0, 0.02, 0.04, 0.06, 0.08, 0.1];
+    const atTheCrest = ages.map((age) => rippleStrength(RIPPLE_SPEED_M_S * age, age));
+    for (let step = 1; step < ages.length; step++) expect(atTheCrest[step]).toBeGreaterThan(atTheCrest[step - 1]);
+    const dyingAway = (1 - 0.1 / RIPPLE_SECONDS) ** 2;
+    expect(atTheCrest[atTheCrest.length - 1]).toBeCloseTo(dyingAway);
+  });
+});
+
 describe("ripplePush", () => {
   const CENTRE: [number, number, number] = [0, 1.2, -1.5];
   const SPENT = RIPPLE_SECONDS;

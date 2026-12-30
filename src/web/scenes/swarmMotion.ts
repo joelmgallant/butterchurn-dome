@@ -72,11 +72,18 @@ export const RIPPLE_SECONDS = 1;
 export const RIPPLE_WIDTH_M = 0.5;
 /** How far the crest of a fresh ripple pushes a point outward. */
 export const RIPPLE_PUSH_M = 0.1;
+/**
+ * How long a ripple takes to come up to strength. It starts at the centre, where the galaxy's
+ * core and the fountain's base are: at full strength from its first frame it would throw those
+ * points outward in one jump on every beat.
+ */
+export const RIPPLE_RISE_SECONDS = 0.1;
 
 /**
  * How hard a ripple of this age pushes a point this far from the swarm's centre, 0 to 1. The
  * wave is a single crest travelling outward: nothing ahead of it, nothing behind, and weaker
- * the older it is, down to nothing as it ends, so a wave never stops with a jump.
+ * the older it is, down to nothing as it ends. It starts from nothing too, so a wave neither
+ * begins nor stops with a jump.
  */
 export function rippleStrength(distanceFromCentre: number, ageSeconds: number): number {
   if (!(ageSeconds >= 0) || ageSeconds >= RIPPLE_SECONDS) return 0;
@@ -84,7 +91,14 @@ export function rippleStrength(distanceFromCentre: number, ageSeconds: number): 
   if (fromCrest >= RIPPLE_WIDTH_M) return 0;
   const crest = Math.cos((Math.PI / 2) * (fromCrest / RIPPLE_WIDTH_M));
   const dyingAway = 1 - ageSeconds / RIPPLE_SECONDS;
-  return crest * crest * dyingAway * dyingAway;
+  const rising = smoothRise(ageSeconds / RIPPLE_RISE_SECONDS);
+  return crest * crest * dyingAway * dyingAway * rising;
+}
+
+/** Smoothstep, clamped: 0 at the start, 1 from the end on, and gentle at both. */
+function smoothRise(share: number): number {
+  const clamped = Math.min(1, Math.max(0, share));
+  return clamped * clamped * (3 - 2 * clamped);
 }
 
 /** Closer to the centre than this there is no outward to push along. */
@@ -129,7 +143,8 @@ export const SWARM_MOTION_GLSL = /* glsl */ `
     if (fromCrest >= RIPPLE_WIDTH_M) return 0.0;
     float crest = cos(0.5 * HALF_TURN * fromCrest / RIPPLE_WIDTH_M);
     float dyingAway = 1.0 - ageSeconds / RIPPLE_SECONDS;
-    return crest * crest * dyingAway * dyingAway;
+    float rising = smoothstep(0.0, ${glslFloat(RIPPLE_RISE_SECONDS)}, ageSeconds);
+    return crest * crest * dyingAway * dyingAway * rising;
   }
 
   vec3 ripplePush(vec3 place) {
