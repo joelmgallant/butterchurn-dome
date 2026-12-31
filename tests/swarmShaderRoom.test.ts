@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { HIDING_GLSL } from "../src/web/scenes/swarmHiding";
 import { LANDING_GLSL } from "../src/web/scenes/swarmLanding";
 import { swarmFragmentShader, swarmVertexShader } from "../src/web/scenes/swarmShader";
 
@@ -47,5 +48,42 @@ describe("landing in the swarm's shader", () => {
   it("changes nothing in the fragment shader", () => {
     expect(swarmFragmentShader(false)).not.toMatch(/land/i);
     expect(swarmFragmentShader(true)).not.toMatch(/land/i);
+  });
+});
+
+describe("hiding in the swarm's shader", () => {
+  it("leaves no trace of hiding in either shader without it: phase 4's shaders, to the letter", () => {
+    for (const streaks of [false, true]) {
+      expect(swarmVertexShader(streaks, { land: false, hide: false })).toBe(swarmVertexShader(streaks));
+      expect(swarmFragmentShader(streaks, { hide: false })).toBe(swarmFragmentShader(streaks));
+      for (const shader of [swarmVertexShader(streaks), swarmFragmentShader(streaks)]) {
+        expect(shader).not.toMatch(/hideAmount|roomDepth|vMetresAhead|shownInRoom/);
+      }
+    }
+  });
+
+  it("hands each point's distance ahead of the eye from the vertex shader to the fragment shader", () => {
+    for (const streaks of [false, true]) {
+      const vertex = swarmVertexShader(streaks, { hide: true });
+      expect(vertex).toContain("varying float vMetresAhead;");
+      expect(vertex).toContain("vMetresAhead = -viewPosition.z;");
+      expect(vertex.indexOf("vMetresAhead = -viewPosition.z;")).toBeGreaterThan(vertex.indexOf("vec4 viewPosition ="));
+    }
+  });
+
+  it("measures the distance to where a landed point is drawn", () => {
+    const vertex = swarmVertexShader(false, { land: true, hide: true });
+    expect(vertex.indexOf("vMetresAhead = -viewPosition.z;")).toBeGreaterThan(vertex.indexOf("viewMatrix * vec4(landing.place, 1.0)"));
+  });
+
+  it("holds the hiding chunk in the fragment shader and weights each pixel by how much of the point shows", () => {
+    expect(swarmFragmentShader(false, { hide: true })).toContain(HIDING_GLSL);
+    expect(swarmFragmentShader(false, { hide: true })).toContain("softDisc(gl_PointCoord) * vBrightness * shownInRoom()");
+    expect(swarmFragmentShader(true, { hide: true })).toContain("streakedDisc(gl_PointCoord, vStreak) * vBrightness * shownInRoom()");
+  });
+
+  it("is independent of landing: either can be in the shader without the other", () => {
+    expect(swarmVertexShader(true, { land: true })).not.toMatch(/vMetresAhead/);
+    expect(swarmVertexShader(true, { hide: true })).not.toMatch(/landPoint|surface/);
   });
 });

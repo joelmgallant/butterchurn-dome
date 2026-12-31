@@ -64,6 +64,26 @@ describe("sessionOptionsFor", () => {
     });
   });
 
+  it("asks for the room's depth, in the form three.js reads, when hiding is on", () => {
+    expect(sessionOptionsFor({ land: false, hide: true })).toEqual({
+      requiredFeatures: ["local-floor"],
+      optionalFeatures: ["layers", "depth-sensing"],
+      depthSensing: { usagePreference: ["gpu-optimized"], dataFormatPreference: [] },
+    });
+  });
+
+  it("asks for both with both on", () => {
+    expect(sessionOptionsFor({ land: true, hide: true })).toEqual({
+      requiredFeatures: ["local-floor"],
+      optionalFeatures: ["layers", "plane-detection", "depth-sensing"],
+      depthSensing: { usagePreference: ["gpu-optimized"], dataFormatPreference: [] },
+    });
+  });
+
+  it("says nothing about depth at all with hiding off", () => {
+    expect(sessionOptionsFor({ land: true, hide: false })).not.toHaveProperty("depthSensing");
+  });
+
   it("never makes a room feature a required one: a headset without it still gets a session", () => {
     for (const land of [false, true]) {
       for (const hide of [false, true]) {

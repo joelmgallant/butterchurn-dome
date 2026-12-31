@@ -3,10 +3,21 @@ import { describe, expect, it } from "vitest";
 import { fakeRoomSurfaces } from "../src/web/room/fakeRoom";
 import { createRoomSense } from "../src/web/room/roomSense";
 
-/** As much of a renderer as the room sense reads: whether a session is on, and its frame. */
-function flatPageRenderer(presenting = false, frame: unknown = null): THREE.WebGLRenderer {
-  const xr = { isPresenting: presenting, getFrame: () => frame, getReferenceSpace: () => (frame ? {} : null) };
-  return { xr } as unknown as THREE.WebGLRenderer;
+/** As much of a renderer as the room sense reads: whether a session is on, its frame, and its depth picture. */
+function flatPageRenderer(presenting = false, frame: unknown = null, depthTexture: THREE.Texture | null = null) {
+  const depthMesh = new THREE.Mesh();
+  const eye = Object.assign(new THREE.PerspectiveCamera(), { viewport: new THREE.Vector4(0, 0, 1680, 1760) });
+  const camera = new THREE.ArrayCamera([eye]);
+  const xr = {
+    isPresenting: presenting,
+    getFrame: () => frame,
+    getReferenceSpace: () => (frame ? {} : null),
+    getDepthTexture: () => depthTexture,
+    getDepthSensingMesh: () => (depthTexture ? depthMesh : null),
+    getCamera: () => camera,
+  };
+  const getDrawingBufferSize = (target: THREE.Vector2) => target.set(1280, 800);
+  return Object.assign({ xr, getDrawingBufferSize } as unknown as THREE.WebGLRenderer, { depthMesh });
 }
 
 /** A session frame holding one made-up plane, a 2 m square floor at the origin, and the head's pose or none. */
@@ -21,7 +32,7 @@ function frameWithFloor(headHeight: number | null = 1.6) {
 describe("createRoomSense on the flat page", () => {
   it("has nothing to go on without a headset or the fake room", () => {
     const sense = createRoomSense(flatPageRenderer(), { land: true, hide: true, fakeRoom: false });
-    expect(sense.read()).toEqual({ surfaces: [] });
+    expect(sense.read()).toEqual({ surfaces: [], depth: null });
     expect(sense.fakeRoomOutline).toBeNull();
   });
 
@@ -54,6 +65,15 @@ describe("createRoomSense on the flat page", () => {
     worn.read();
     expect(worn.fakeRoomOutline?.visible).toBe(false);
   });
+  it("gives the fake depth picture with fakeroom=1, sized to the picture being drawn", () => {
+    const sense = createRoomSense(flatPageRenderer(), { land: true, hide: true, fakeRoom: true });
+    expect(sense.read().depth).toMatchObject({ eyeWidth: 1280, eyeHeight: 800, near: 0.1, far: 100 });
+  });
+
+  it("gives no depth picture with hiding off, fake room or not", () => {
+    const sense = createRoomSense(flatPageRenderer(), { land: true, hide: false, fakeRoom: true });
+    expect(sense.read().depth).toBeNull();
+  });
 });
 
 describe("createRoomSense in a headset session", () => {
@@ -82,5 +102,25 @@ describe("createRoomSense in a headset session", () => {
   it("reads no surface until the headset has a pose for the head, which is what a surface is turned to face", () => {
     const sense = createRoomSense(flatPageRenderer(true, frameWithFloor(null)), { land: true, hide: true, fakeRoom: false });
     expect(sense.read().surfaces).toEqual([]);
+  });
+
+  it("gives the session's depth picture, and keeps three.js's own depth mesh from drawing", () => {
+    const texture = new THREE.Texture();
+    const renderer = flatPageRenderer(true, frameWithFloor(), texture);
+    const sense = createRoomSense(renderer, { land: true, hide: true, fakeRoom: true });
+    expect(sense.read().depth).toMatchObject({ texture, eyeWidth: 1680, eyeHeight: 1760 });
+    expect(renderer.depthMesh.visible).toBe(false);
+  });
+
+  it("keeps three.js's depth mesh from drawing even with hiding off, and hands no depth on", () => {
+    const renderer = flatPageRenderer(true, frameWithFloor(), new THREE.Texture());
+    const sense = createRoomSense(renderer, { land: true, hide: false, fakeRoom: false });
+    expect(sense.read().depth).toBeNull();
+    expect(renderer.depthMesh.visible).toBe(false);
+  });
+
+  it("has no depth picture in a session that has none", () => {
+    const sense = createRoomSense(flatPageRenderer(true, frameWithFloor()), { land: true, hide: true, fakeRoom: true });
+    expect(sense.read().depth).toBeNull();
   });
 });

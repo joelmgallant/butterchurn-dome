@@ -1,12 +1,12 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { fakeRoomSurfaces } from "../src/web/room/fakeRoom";
+import { createFakeDepth, fakeRoomSurfaces } from "../src/web/room/fakeRoom";
 import { MAX_SURFACES, type Surface } from "../src/web/room/surfaces";
 import { createSwarmScene } from "../src/web/scenes/swarm";
-import { swarmVertexShader } from "../src/web/scenes/swarmShader";
+import { swarmFragmentShader, swarmVertexShader } from "../src/web/scenes/swarmShader";
 import type { FrameInfo, SceneSettings } from "../src/web/scenes/types";
 
-const SETTINGS: SceneSettings = { tilesAcross: 4, tilesDown: 2, tunnelSpeed: "slow", streaks: true, land: true };
+const SETTINGS: SceneSettings = { tilesAcross: 4, tilesDown: 2, tunnelSpeed: "slow", streaks: true, land: true, hide: false };
 
 function frame(overrides: Partial<FrameInfo> = {}): FrameInfo {
   return {
@@ -17,6 +17,7 @@ function frame(overrides: Partial<FrameInfo> = {}): FrameInfo {
     forward: new THREE.Vector3(0, 0, -1),
     room: 1,
     surfaces: [],
+    depth: null,
     ...overrides,
   };
 }
@@ -33,7 +34,7 @@ describe("the swarm and the room's surfaces", () => {
   const room = fakeRoomSurfaces();
 
   it("is built with the landing shader when landing is on, and with phase 4's when it is off", () => {
-    expect(setUp().material.vertexShader).toBe(swarmVertexShader(true, { land: true }));
+    expect(setUp().material.vertexShader).toBe(swarmVertexShader(true, { land: true, hide: false }));
     expect(setUp({ land: false }).material.vertexShader).toBe(swarmVertexShader(true));
     expect(setUp({ land: false, streaks: false }).material.vertexShader).toBe(swarmVertexShader(false));
   });
@@ -86,5 +87,56 @@ describe("the swarm and the room's surfaces", () => {
     const off = setUp({ land: false });
     off.swarm.update(frame({ surfaces: room }));
     expect(off.uniforms.landAmount.value).toBe(0);
+  });
+});
+
+describe("the swarm and the room's depth picture", () => {
+  const depth = { ...createFakeDepth(), eyeWidth: 1280, eyeHeight: 800 };
+
+  it("is built with the hiding shaders when hiding is on, and with phase 4's when it is off", () => {
+    const hiding = setUp({ land: false, hide: true });
+    expect(hiding.material.vertexShader).toBe(swarmVertexShader(true, { hide: true }));
+    expect(hiding.material.fragmentShader).toBe(swarmFragmentShader(true, { hide: true }));
+    expect(setUp({ land: false, hide: false }).material.fragmentShader).toBe(swarmFragmentShader(true));
+  });
+
+  it("hands the frame's depth picture to the shader, with one eye's size and the range it covers", () => {
+    const { swarm, uniforms } = setUp({ hide: true });
+    swarm.update(frame({ depth }));
+    expect(uniforms.roomDepth.value).toBe(depth.texture);
+    expect(uniforms.roomDepthEyeSize.value.toArray()).toEqual([1280, 800]);
+    expect(uniforms.roomDepthRange.value.x).toBeCloseTo(0.1);
+    expect(uniforms.roomDepthRange.value.y).toBeCloseTo(0.001);
+  });
+
+  it("gives the shader a range it can work with when the far distance is infinite", () => {
+    const { swarm, uniforms } = setUp({ hide: true });
+    swarm.update(frame({ depth: { ...depth, far: Infinity } }));
+    expect(uniforms.roomDepthRange.value.toArray()).toEqual([0.1, 0]);
+  });
+
+  it("hides by as much as the room shows", () => {
+    const { swarm, uniforms } = setUp({ hide: true });
+    swarm.update(frame({ depth, room: 1 }));
+    expect(uniforms.hideAmount.value).toBe(1);
+    swarm.update(frame({ depth, room: 0.3 }));
+    expect(uniforms.hideAmount.value).toBe(0.3);
+    swarm.update(frame({ depth, room: 0 }));
+    expect(uniforms.hideAmount.value).toBe(0);
+  });
+
+  it("does not hide with no depth picture, and lets go of the one it had", () => {
+    const { swarm, uniforms } = setUp({ hide: true });
+    swarm.update(frame({ depth }));
+    swarm.update(frame({ depth: null }));
+    expect(uniforms.hideAmount.value).toBe(0);
+    expect(uniforms.roomDepth.value).toBeNull();
+  });
+
+  it("does not hide with hiding off, whatever the frame holds", () => {
+    const { swarm, uniforms } = setUp({ hide: false });
+    swarm.update(frame({ depth }));
+    expect(uniforms.hideAmount.value).toBe(0);
+    expect(uniforms.roomDepth.value).toBeNull();
   });
 });

@@ -4,7 +4,7 @@ import { createAnchor, createFloorAnchor, facingYaw } from "../src/web/scenes/an
 import type { FrameInfo } from "../src/web/scenes/types";
 
 function frameAt(seconds: number, head: THREE.Vector3, forward = new THREE.Vector3(0, 0, -1)): FrameInfo {
-  return { seconds, delta: 1 / 90, levels: { bass: 1, mid: 1, treble: 1 }, head, forward, room: 0, surfaces: [] };
+  return { seconds, delta: 1 / 90, levels: { bass: 1, mid: 1, treble: 1 }, head, forward, room: 0, surfaces: [], depth: null };
 }
 
 describe("createAnchor", () => {

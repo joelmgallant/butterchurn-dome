@@ -1,9 +1,11 @@
+import * as THREE from "three";
+import type { DepthView } from "./depthReader";
 import type { Surface, Vector } from "./surfaces";
 
 /**
- * A made-up room, standing in for the headset on the flat page (`fakeroom=1`), so landing can
- * be seen and checked without one. The room is centred on the origin, where the flat page's
- * camera stands, with a table in front of it.
+ * A made-up room, standing in for the headset on the flat page (`fakeroom=1`), so landing and
+ * hiding can be seen and checked without one. The room is centred on the origin, where the flat
+ * page's camera stands, with a table in front of it; the depth picture is a pillar.
  */
 
 const ROOM_WIDTH_M = 4;
@@ -40,4 +42,53 @@ export function fakeRoomSurfaces(): Surface[] {
     wall(ROOM_WIDTH_M / 2, 0, [-1, 0, 0], ALONG_Z, ROOM_DEPTH_M),
     level([0, TABLE_HEIGHT_M, -TABLE_AHEAD_M], UP, TABLE_WIDTH_M, TABLE_DEPTH_M),
   ];
+}
+
+/**
+ * The made-up depth picture: the far end of the range everywhere but a pillar, standing across
+ * part of the view at one distance. It is fixed to the view, not to the room: wherever the
+ * flat page looks, the pillar is ahead and to the right, hiding what is behind it.
+ */
+export const FAKE_PILLAR = Object.freeze({
+  /** The pillar's sides, as shares of the way across the view. */
+  left: 0.6,
+  right: 0.8,
+  /** How far away its face is. */
+  distanceM: 1,
+});
+/** The distances the fake picture's depths of 0 and 1 stand for: the flat page's camera's. */
+const FAKE_NEAR_M = 0.1;
+const FAKE_FAR_M = 100;
+/** One row is enough for a pillar that runs the height of the view; the lookup stretches it. */
+const FAKE_DEPTH_COLUMNS = 100;
+
+/** The depth-buffer value (0 at near, 1 at far) of a distance: what the shader's metresFromDepth() undoes. */
+export function depthFromMetres(metres: number, near: number, far: number): number {
+  return (1 - near / metres) / (1 - near / far);
+}
+
+/** One row of the fake depth picture, left to right. */
+export function fakeDepthRow(columns: number = FAKE_DEPTH_COLUMNS): Float32Array {
+  const pillarDepth = depthFromMetres(FAKE_PILLAR.distanceM, FAKE_NEAR_M, FAKE_FAR_M);
+  return Float32Array.from({ length: columns }, (_unused, column) => {
+    const across = (column + 0.5) / columns;
+    return across >= FAKE_PILLAR.left && across < FAKE_PILLAR.right ? pillarDepth : 1;
+  });
+}
+
+/**
+ * The fake depth picture as the swarm's shader takes the headset's: an array texture, here
+ * with the flat page's one eye. Whoever uses it sets the eye size to the size of the picture
+ * being drawn, which the fake room cannot know.
+ */
+export function createFakeDepth(): DepthView {
+  const row = fakeDepthRow();
+  const texture = new THREE.DataArrayTexture(row, row.length, 1, 1);
+  texture.format = THREE.RedFormat;
+  texture.type = THREE.FloatType;
+  // Float textures are not filtered everywhere, and the pillar's sides are meant to be sharp.
+  texture.minFilter = THREE.NearestFilter;
+  texture.magFilter = THREE.NearestFilter;
+  texture.needsUpdate = true;
+  return { texture, eyeWidth: 1, eyeHeight: 1, near: FAKE_NEAR_M, far: FAKE_FAR_M };
 }

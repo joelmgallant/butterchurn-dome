@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { fakeRoomSurfaces } from "../src/web/room/fakeRoom";
+import * as THREE from "three";
+import { FAKE_PILLAR, createFakeDepth, depthFromMetres, fakeDepthRow, fakeRoomSurfaces } from "../src/web/room/fakeRoom";
+import { metresFromDepth } from "../src/web/scenes/swarmHiding";
 import { MAX_SURFACES } from "../src/web/room/surfaces";
 
 type Vector = readonly [number, number, number];
@@ -50,5 +52,49 @@ describe("fakeRoomSurfaces", () => {
       expect(dot(normal, up)).toBeCloseTo(0);
       expect(dot(across, up)).toBeCloseTo(0);
     }
+  });
+});
+
+describe("depthFromMetres", () => {
+  it("is 0 at the near distance and 1 at the far", () => {
+    expect(depthFromMetres(0.1, 0.1, 100)).toBeCloseTo(0);
+    expect(depthFromMetres(100, 0.1, 100)).toBeCloseTo(1);
+  });
+
+  it("is what the swarm's shader turns back into the same distance", () => {
+    for (const metres of [0.3, 1, 2.5, 40]) {
+      expect(metresFromDepth(depthFromMetres(metres, 0.1, 100), 0.1, 100)).toBeCloseTo(metres, 5);
+      expect(metresFromDepth(depthFromMetres(metres, 0.1, Infinity), 0.1, Infinity)).toBeCloseTo(metres, 5);
+    }
+  });
+});
+
+describe("the fake depth picture", () => {
+  const depth = createFakeDepth();
+
+  it("is a pillar across part of the view, to the right of the middle, and far away everywhere else", () => {
+    const row = fakeDepthRow(10);
+    const metres = Array.from(row, (value) => metresFromDepth(value, depth.near, depth.far));
+    expect(FAKE_PILLAR).toMatchObject({ left: 0.6, right: 0.8 });
+    metres.forEach((distance, column) => {
+      if (column === 6 || column === 7) expect(distance).toBeCloseTo(FAKE_PILLAR.distanceM, 4);
+      else expect(distance).toBeCloseTo(depth.far, 1);
+    });
+  });
+
+  it("stands the pillar inside the fake room, nearer than the wall ahead", () => {
+    expect(FAKE_PILLAR.distanceM).toBeGreaterThan(depth.near);
+    expect(FAKE_PILLAR.distanceM).toBeLessThan(2);
+  });
+
+  it("is an array texture of plain numbers, as the headset's depth picture is, read without smoothing", () => {
+    const texture = depth.texture as THREE.DataArrayTexture;
+    expect(texture.isDataArrayTexture).toBe(true);
+    expect(texture.format).toBe(THREE.RedFormat);
+    expect(texture.type).toBe(THREE.FloatType);
+    expect(texture.magFilter).toBe(THREE.NearestFilter);
+    expect(texture.minFilter).toBe(THREE.NearestFilter);
+    expect(texture.image.depth).toBe(1);
+    expect(texture.image.data).toEqual(fakeDepthRow());
   });
 });

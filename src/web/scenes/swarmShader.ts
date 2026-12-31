@@ -1,6 +1,7 @@
 import { FORMATIONS } from "./formations/index";
 import { FORMATION_SHARED_GLSL } from "./formations/shared";
 import { POINT_SIZE_GLSL, SOFT_DISC_GLSL } from "./pointSprite";
+import { HIDING_GLSL, HIDING_VERTEX_GLSL } from "./swarmHiding";
 import { LANDING_GLSL } from "./swarmLanding";
 import { SWARM_LOOK_GLSL } from "./swarmLook";
 import { SWARM_MOTION_GLSL } from "./swarmMotion";
@@ -20,11 +21,8 @@ import { FORMATION_NAMES } from "./types";
  * effects are left out the same way: without them the shader is phase 4's, to the letter.
  */
 
-/** Which of the room's effects are in the shader: see swarmLanding.ts. */
-export interface RoomEffects {
-  land: boolean;
-}
-const NO_ROOM_EFFECTS: RoomEffects = { land: false };
+/** Which of the room's effects are in the shader: see swarmLanding.ts and swarmHiding.ts. Both default to off. */
+export type RoomEffects = Partial<{ land: boolean; hide: boolean }>;
 
 /** One line per formation: the number in `fromFormation` and `toFormation` picks the function. */
 function formationDispatch(): string {
@@ -62,7 +60,7 @@ const LANDED_PLACE_GLSL = /* glsl */ `
     vColour *= splashGain(landing.flash);
     vec4 viewPosition = viewMatrix * vec4(landing.place, 1.0);`;
 
-export function swarmVertexShader(streaks: boolean, { land }: RoomEffects = NO_ROOM_EFFECTS): string {
+export function swarmVertexShader(streaks: boolean, { land = false, hide = false }: RoomEffects = {}): string {
   return /* glsl */ `
   uniform sampler2D map;
   uniform float clock;
@@ -88,7 +86,7 @@ export function swarmVertexShader(streaks: boolean, { land }: RoomEffects = NO_R
   ${SHIFT_GLSL}
   ${SWARM_MOTION_GLSL}
   ${SWARM_LOOK_GLSL}
-  ${streaks ? STREAK_VERTEX_GLSL : ""}${land ? LANDING_GLSL : ""}
+  ${streaks ? STREAK_VERTEX_GLSL : ""}${land ? LANDING_GLSL : ""}${hide ? HIDING_VERTEX_GLSL : ""}
   ${formationDispatch()}
 
   // Where the point is in swarm space (xyz) and how much of it shows (w), at a time and with
@@ -119,7 +117,7 @@ export function swarmVertexShader(streaks: boolean, { land }: RoomEffects = NO_R
     vBrightness = placed.w;
 
     vec3 place = movedPlace(placed.xyz);${land ? LANDED_PLACE_GLSL : "\n    vec4 viewPosition = modelViewMatrix * vec4(place, 1.0);"}
-    gl_Position = projectionMatrix * viewPosition;
+    gl_Position = projectionMatrix * viewPosition;${hide ? "\n    vMetresAhead = -viewPosition.z;" : ""}
     float diameterPixels = pointSizePixels(viewPosition, pointDiameter * pointScale(lookSeeds.x)${land ? " * splashGrowth(landing.flash)" : ""}, viewportHeight);
     gl_PointSize = diameterPixels;${streaks ? streakMain(land) : ""}
   }
@@ -128,13 +126,13 @@ export function swarmVertexShader(streaks: boolean, { land }: RoomEffects = NO_R
 
 // Butterchurn's output is already display-encoded, so the colour goes straight out; the alpha
 // only weights how much of it is added, so a point a formation has dimmed thins to nothing.
-export function swarmFragmentShader(streaks: boolean): string {
+export function swarmFragmentShader(streaks: boolean, { hide = false }: RoomEffects = {}): string {
   return /* glsl */ `
   varying vec3 vColour;
   varying float vBrightness;
-  ${streaks ? `flat varying vec3 vStreak;\n  ${STREAK_FRAGMENT_GLSL}` : SOFT_DISC_GLSL}
+  ${streaks ? `flat varying vec3 vStreak;\n  ${STREAK_FRAGMENT_GLSL}` : SOFT_DISC_GLSL}${hide ? HIDING_GLSL : ""}
   void main() {
-    gl_FragColor = vec4(vColour, ${streaks ? "streakedDisc(gl_PointCoord, vStreak)" : "softDisc(gl_PointCoord)"} * vBrightness);
+    gl_FragColor = vec4(vColour, ${streaks ? "streakedDisc(gl_PointCoord, vStreak)" : "softDisc(gl_PointCoord)"} * vBrightness${hide ? " * shownInRoom()" : ""});
   }
 `;
 }

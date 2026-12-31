@@ -1,4 +1,5 @@
 import type * as THREE from "three";
+import type { DepthView } from "../room/depthReader";
 import type { Surface } from "../room/surfaces";
 
 /**
@@ -57,6 +58,8 @@ export interface FrameInfo {
   room: number;
   /** The real room's flat surfaces, in world space: [] whenever there is nothing to go on. */
   surfaces: readonly Surface[];
+  /** The depth picture of the real room, or null whenever there is none. */
+  depth: DepthView | null;
 }
 
 /**
@@ -79,6 +82,8 @@ export interface SceneSettings {
   streaks: boolean;
   /** Whether the swarm's points splash where they reach one of the room's surfaces. */
   land: boolean;
+  /** Whether the swarm's points are hidden behind real objects. */
+  hide: boolean;
 }
 
 export type SceneFactory = (inputs: SceneInputs, settings: SceneSettings) => DomeScene;

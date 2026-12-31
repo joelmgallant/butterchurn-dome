@@ -41,10 +41,14 @@ export function readyToPlaceAgain(state: { waiting: boolean; presenting: boolean
  * effect is simply off. With landing and hiding both off this is phase 4's session, feature
  * for feature, so there is always a clean baseline to compare against.
  */
-export function sessionOptionsFor({ land }: Pick<Config, "land" | "hide">): XRSessionInit {
+export function sessionOptionsFor({ land, hide }: Pick<Config, "land" | "hide">): XRSessionInit {
   // The room's flat surfaces, from the room setup done on the headset: what the swarm lands on.
-  const roomFeatures = land ? ["plane-detection"] : [];
-  return { requiredFeatures: ["local-floor"], optionalFeatures: ["layers", ...roomFeatures] };
+  const planes = land ? ["plane-detection"] : [];
+  const depth = hide ? ["depth-sensing"] : [];
+  const options: XRSessionInit = { requiredFeatures: ["local-floor"], optionalFeatures: ["layers", ...planes, ...depth] };
+  // The depth picture as a texture on the graphics processor is the only form three.js reads
+  // (WebXRManager.js), so it is the only one asked for; any number format the headset has will do.
+  return hide ? { ...options, depthSensing: { usagePreference: ["gpu-optimized"], dataFormatPreference: [] } } : options;
 }
 
 /** Chrome on the Quest can also start a session from its own address-bar button, where it has one. */

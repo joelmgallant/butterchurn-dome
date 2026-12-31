@@ -53,7 +53,7 @@ function pointDiameter(shift: ShiftState, audio: SwarmAudio): number {
  */
 export function createSwarmScene(
   { texture, waveform }: SceneInputs,
-  { tilesAcross, tilesDown, streaks: streaksAsked, land }: SceneSettings,
+  { tilesAcross, tilesDown, streaks: streaksAsked, land, hide }: SceneSettings,
 ): SwarmScene {
   const streaks = streaksDrawn(streaksAsked);
   const seeds = createSwarmSeeds({ count: SWARM_POINT_COUNT, tilesAcross, tilesDown, seed: SEED });
@@ -87,10 +87,10 @@ export function createSwarmScene(
     viewportHeight: { value: 1 },
     ...createRoomUniforms(),
   };
-  const updateRoom = createRoomUpdate(uniforms, { land });
+  const updateRoom = createRoomUpdate(uniforms, { land, hide });
   const { points, material } = createAdditivePoints(geometry, uniforms, {
-    vertexShader: swarmVertexShader(streaks, { land }),
-    fragmentShader: swarmFragmentShader(streaks),
+    vertexShader: swarmVertexShader(streaks, { land, hide }),
+    fragmentShader: swarmFragmentShader(streaks, { hide }),
   });
 
   // Swarm space is fixed here, when the swarm comes in, and not on a shift: nothing jumps.

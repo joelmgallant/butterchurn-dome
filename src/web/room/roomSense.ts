@@ -1,6 +1,7 @@
-import type * as THREE from "three";
+import * as THREE from "three";
 import type { Config } from "../config";
-import { fakeRoomSurfaces } from "./fakeRoom";
+import { createDepthReader, type DepthView } from "./depthReader";
+import { createFakeDepth, fakeRoomSurfaces } from "./fakeRoom";
 import { createFakeRoomOutline } from "./fakeRoomView";
 import { createPlaneReader } from "./planeReader";
 import type { Surface } from "./surfaces";
@@ -11,8 +12,8 @@ import type { Surface } from "./surfaces";
  * asked for; otherwise there is nothing, and the swarm behaves as it did before it knew.
  */
 export interface RoomSense {
-  /** Called once a frame. Surfaces are [] whenever there is nothing to go on. */
-  read(): { surfaces: readonly Surface[] };
+  /** Called once a frame, before it is drawn. Surfaces are [] and depth is null whenever there is nothing to go on. */
+  read(): { surfaces: readonly Surface[]; depth: DepthView | null };
   /** The fake room drawn as outlines, for the flat page to add to its picture; null without `fakeroom=1`. */
   readonly fakeRoomOutline: THREE.Object3D | null;
 }
@@ -26,25 +27,44 @@ export function createRoomSense(
   // Made once: the same list every frame tells the swarm that nothing has changed.
   const fakeSurfaces: readonly Surface[] = config.fakeRoom && config.land ? fakeRoomSurfaces() : NO_SURFACES;
   const fakeRoomOutline = config.fakeRoom ? createFakeRoomOutline(fakeRoomSurfaces()) : null;
+  const fakeDepth = config.fakeRoom && config.hide ? createFakeDepth() : null;
+  const drawingSize = new THREE.Vector2();
   const planes = createPlaneReader();
+  const depthReader = createDepthReader(renderer);
+
+  /** The fake depth picture is fixed to the view, so its one eye is whatever is being drawn into now. */
+  function fakeDepthNow(): DepthView | null {
+    if (!fakeDepth) return null;
+    renderer.getDrawingBufferSize(drawingSize);
+    fakeDepth.eyeWidth = drawingSize.x;
+    fakeDepth.eyeHeight = drawingSize.y;
+    return fakeDepth;
+  }
+
+  /** The session's planes, or nothing without landing: the session was then not asked for them. */
+  function sessionSurfaces(): readonly Surface[] {
+    if (!config.land) return NO_SURFACES;
+    const frame = renderer.xr.getFrame();
+    const referenceSpace = renderer.xr.getReferenceSpace();
+    // A surface is turned to face the head when it is read, and a session's first frames can
+    // arrive before the headset has a pose for the head: nothing is read until it has one.
+    // The pose is asked for here because the camera is only moved to it when the frame is
+    // drawn, which is after this.
+    const viewer = frame && referenceSpace ? frame.getViewerPose(referenceSpace) : undefined;
+    return viewer ? planes.read(frame, referenceSpace, viewer.transform.position) : NO_SURFACES;
+  }
+
   return {
     fakeRoomOutline,
     read() {
       // The fake room stands in for a headset; it must never be laid over a real room.
       const presenting = renderer.xr.isPresenting;
       if (fakeRoomOutline) fakeRoomOutline.visible = !presenting;
-      if (!presenting) return { surfaces: fakeSurfaces };
-      // Without landing the session was not asked for planes, and none are looked for.
-      if (!config.land) return { surfaces: NO_SURFACES };
-      const frame = renderer.xr.getFrame();
-      const referenceSpace = renderer.xr.getReferenceSpace();
-      // A surface is turned to face the head when it is read, and a session's first frames can
-      // arrive before the headset has a pose for the head: nothing is read until it has one.
-      // The pose is asked for here because the camera is only moved to it when the frame is
-      // drawn, which is after this.
-      const viewer = frame && referenceSpace ? frame.getViewerPose(referenceSpace) : undefined;
-      if (!viewer) return { surfaces: NO_SURFACES };
-      return { surfaces: planes.read(frame, referenceSpace, viewer.transform.position) };
+      if (!presenting) return { surfaces: fakeSurfaces, depth: fakeDepthNow() };
+      // The depth reader runs whatever the options say: it is also what keeps three.js's own
+      // depth mesh from ever being drawn.
+      const depth = depthReader.read();
+      return { surfaces: sessionSurfaces(), depth: config.hide ? depth : null };
     },
   };
 }
