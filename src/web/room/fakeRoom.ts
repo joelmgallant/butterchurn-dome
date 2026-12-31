@@ -61,29 +61,38 @@ const FAKE_NEAR_M = 0.1;
 const FAKE_FAR_M = 100;
 /** One row is enough for a pillar that runs the height of the view; the lookup stretches it. */
 const FAKE_DEPTH_COLUMNS = 100;
+/**
+ * The headset's depth picture has a layer per eye, the eyes side by side in the frame. The
+ * fake one is laid out the same way, the left half of the flat page standing for one eye and
+ * the right half for the other, so that the swarm's lookup picks its layer on the flat page
+ * exactly as it must in the headset.
+ */
+export const FAKE_EYES = 2;
 
 /** The depth-buffer value (0 at near, 1 at far) of a distance: what the shader's metresFromDepth() undoes. */
 export function depthFromMetres(metres: number, near: number, far: number): number {
   return (1 - near / metres) / (1 - near / far);
 }
 
-/** One row of the fake depth picture, left to right. */
-export function fakeDepthRow(columns: number = FAKE_DEPTH_COLUMNS): Float32Array {
+/** One row of the fake depth picture for each eye, left to right, the left eye's first. */
+export function fakeDepthRows(columns: number = FAKE_DEPTH_COLUMNS): Float32Array {
   const pillarDepth = depthFromMetres(FAKE_PILLAR.distanceM, FAKE_NEAR_M, FAKE_FAR_M);
-  return Float32Array.from({ length: columns }, (_unused, column) => {
-    const across = (column + 0.5) / columns;
+  return Float32Array.from({ length: columns * FAKE_EYES }, (_unused, index) => {
+    const eye = Math.floor(index / columns);
+    // How far across the whole view this column of this eye's half is.
+    const across = (eye + ((index % columns) + 0.5) / columns) / FAKE_EYES;
     return across >= FAKE_PILLAR.left && across < FAKE_PILLAR.right ? pillarDepth : 1;
   });
 }
 
 /**
- * The fake depth picture as the swarm's shader takes the headset's: an array texture, here
- * with the flat page's one eye. Whoever uses it sets the eye size to the size of the picture
- * being drawn, which the fake room cannot know.
+ * The fake depth picture as the swarm's shader takes the headset's: an array texture with a
+ * layer per eye. Whoever uses it sets the eye size to half the width and all the height of the
+ * picture being drawn, which the fake room cannot know.
  */
 export function createFakeDepth(): DepthView {
-  const row = fakeDepthRow();
-  const texture = new THREE.DataArrayTexture(row, row.length, 1, 1);
+  const rows = fakeDepthRows();
+  const texture = new THREE.DataArrayTexture(rows, rows.length / FAKE_EYES, 1, FAKE_EYES);
   texture.format = THREE.RedFormat;
   texture.type = THREE.FloatType;
   // Float textures are not filtered everywhere, and the pillar's sides are meant to be sharp.

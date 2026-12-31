@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { Config } from "../config";
 import { createDepthReader, type DepthView } from "./depthReader";
-import { createFakeDepth, fakeRoomSurfaces } from "./fakeRoom";
+import { FAKE_EYES, createFakeDepth, fakeRoomSurfaces } from "./fakeRoom";
 import { createFakeRoomOutline } from "./fakeRoomView";
 import { createPlaneReader } from "./planeReader";
 import type { Surface } from "./surfaces";
@@ -32,13 +32,22 @@ export function createRoomSense(
   const planes = createPlaneReader();
   const depthReader = createDepthReader(renderer);
 
-  /** The fake depth picture is fixed to the view, so its one eye is whatever is being drawn into now. */
+  /** The fake depth picture is fixed to the view: its eyes are the two halves of whatever is being drawn into now. */
   function fakeDepthNow(): DepthView | null {
     if (!fakeDepth) return null;
     renderer.getDrawingBufferSize(drawingSize);
-    fakeDepth.eyeWidth = drawingSize.x;
+    fakeDepth.eyeWidth = drawingSize.x / FAKE_EYES;
     fakeDepth.eyeHeight = drawingSize.y;
     return fakeDepth;
+  }
+
+  // Recentring the headset moves the origin under every plane without changing any of them:
+  // the reference space says so with a `reset`, and everything read is then read again.
+  let listeningTo: XRReferenceSpace | null = null;
+  function listenForRecentre(referenceSpace: XRReferenceSpace): void {
+    if (referenceSpace === listeningTo) return;
+    listeningTo = referenceSpace;
+    referenceSpace.addEventListener("reset", planes.forget);
   }
 
   /** The session's planes, or nothing without landing: the session was then not asked for them. */
@@ -51,7 +60,9 @@ export function createRoomSense(
     // The pose is asked for here because the camera is only moved to it when the frame is
     // drawn, which is after this.
     const viewer = frame && referenceSpace ? frame.getViewerPose(referenceSpace) : undefined;
-    return viewer ? planes.read(frame, referenceSpace, viewer.transform.position) : NO_SURFACES;
+    if (!frame || !referenceSpace || !viewer) return NO_SURFACES;
+    listenForRecentre(referenceSpace);
+    return planes.read(frame, referenceSpace, viewer.transform.position);
   }
 
   return {
@@ -64,6 +75,9 @@ export function createRoomSense(
       // The depth reader runs whatever the options say: it is also what keeps three.js's own
       // depth mesh from ever being drawn.
       const depth = depthReader.read();
+      // A full VR session has no room to show, whatever the room toggle says: the swarm must
+      // not land on walls, or hide behind furniture, that the viewer cannot see.
+      if (renderer.xr.getEnvironmentBlendMode() === "opaque") return { surfaces: NO_SURFACES, depth: null };
       return { surfaces: sessionSurfaces(), depth: config.hide ? depth : null };
     },
   };

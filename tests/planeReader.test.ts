@@ -148,4 +148,15 @@ describe("createPlaneReader", () => {
     expect(reader.read(next.frame, SPACE, HEAD)).toHaveLength(1);
     expect(next.asked).toEqual([lost.planeSpace]);
   });
+
+  it("works every surface out afresh after being told to forget, as when the viewer recentres the headset", () => {
+    const reader = createPlaneReader();
+    const floor = plane([0, 0, 0]);
+    reader.read(frameWith([floor]).frame, SPACE, HEAD);
+    // The same plane, unchanged, but the origin has moved under it.
+    floor.position = [3, 0, 1];
+    reader.forget();
+    const recentred = reader.read(frameWith([floor]).frame, SPACE, HEAD);
+    expect(recentred[0].centre).toEqual([3, 0, 1]);
+  });
 });

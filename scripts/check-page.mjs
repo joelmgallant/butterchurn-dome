@@ -10,7 +10,8 @@
 // Last, on a second relay (the port after CHECK_PORT), it plays a quiet passage and a drop: the
 // swarm must shift to another formation on it, and under shift=0 must not.
 // Before that, the fake room (fakeroom=1): the swarm must draw with the room's surfaces and depth
-// picture handed to it, and fewer pixels must be lit behind the fake pillar than with hide=0.
+// picture handed to it, hiding must take away what is behind the fake pillar, and landing what is
+// beyond the fake wall.
 //
 //   npm run build && npm run check-page                       # every scene three ways, and streaks off
 //   npm run check-page -- "scene=tunnel" "scene=terrain&copy=1"
@@ -19,7 +20,7 @@
 import { mkdirSync } from "node:fs";
 import puppeteer from "puppeteer";
 import { checkBigMoment } from "./checkBigMoment.mjs";
-import { checkFakeRoom, checkHiding } from "./checkFakeRoom.mjs";
+import { checkFakeRoom } from "./checkFakeRoom.mjs";
 import {
   IS_BLACK,
   SCENE_ORDER,
@@ -172,7 +173,7 @@ const browser = await puppeteer.launch({ headless: true, args: [...GL_FLAGS, "--
 const results = [];
 try {
   for (const [index, query] of QUERIES.entries()) results.push(await checkView(browser, query, index));
-  results.push(...(await checkFakeRoom(browser, BASE)), await checkHiding(browser, BASE));
+  results.push(...(await checkFakeRoom(browser, BASE)));
   results.push(await checkSongChange(browser));
   results.push(await checkBigMoment(browser, String(Number(PORT) + 1)));
 } finally {

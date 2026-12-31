@@ -18,6 +18,12 @@ export interface PlaneReader {
    * the empty list. `head` is where the viewer is: each surface is turned to face it when read.
    */
   read(frame: PlaneFrame | null, referenceSpace: XRReferenceSpace | null, head: { x: number; y: number; z: number }): readonly Surface[];
+  /**
+   * Drops everything read, so the next read works every surface out afresh. For when the
+   * planes have not changed but where they are has: the viewer recentring the headset moves
+   * the origin under every one of them.
+   */
+  forget(): void;
 }
 
 export function createPlaneReader(): PlaneReader {
@@ -26,17 +32,20 @@ export function createPlaneReader(): PlaneReader {
   let readIn: XRReferenceSpace | null = null;
   let surfaces = NO_SURFACES;
 
-  function forget(): readonly Surface[] {
+  function forget(): void {
     read = new Map();
     readIn = null;
     surfaces = NO_SURFACES;
-    return surfaces;
   }
 
   return {
+    forget,
     read(frame, referenceSpace, head) {
       const planes = frame?.detectedPlanes;
-      if (!frame || !planes || planes.size === 0 || !referenceSpace) return forget();
+      if (!frame || !planes || planes.size === 0 || !referenceSpace) {
+        forget();
+        return surfaces;
+      }
       // In another reference space the same planes are somewhere else: nothing read holds.
       if (referenceSpace !== readIn) read = new Map();
       const isCurrent = (plane: XRPlane) => read.get(plane)?.changed === plane.lastChangedTime;

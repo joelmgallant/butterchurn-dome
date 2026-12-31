@@ -91,7 +91,7 @@ describe("the swarm and the room's surfaces", () => {
 });
 
 describe("the swarm and the room's depth picture", () => {
-  const depth = { ...createFakeDepth(), eyeWidth: 1280, eyeHeight: 800 };
+  const depth = { ...createFakeDepth(), eyeWidth: 640, eyeHeight: 800 };
 
   it("is built with the hiding shaders when hiding is on, and with phase 4's when it is off", () => {
     const hiding = setUp({ land: false, hide: true });
@@ -104,7 +104,7 @@ describe("the swarm and the room's depth picture", () => {
     const { swarm, uniforms } = setUp({ hide: true });
     swarm.update(frame({ depth }));
     expect(uniforms.roomDepth.value).toBe(depth.texture);
-    expect(uniforms.roomDepthEyeSize.value.toArray()).toEqual([1280, 800]);
+    expect(uniforms.roomDepthEyeSize.value.toArray()).toEqual([640, 800]);
     expect(uniforms.roomDepthRange.value.x).toBeCloseTo(0.1);
     expect(uniforms.roomDepthRange.value.y).toBeCloseTo(0.001);
   });

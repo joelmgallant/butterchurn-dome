@@ -177,7 +177,7 @@ for it; with both, the session is the one the page asked for before any of this.
 `fakeroom=1` is for checking without a headset. On the flat page it stands a made-up room in
 for the headset's (a floor, four walls, a ceiling and a table, drawn as faint outlines) and a
 made-up depth picture (a pillar under a metre away, across part of the view to the right of the
-middle). It does nothing in a headset session.
+middle, in two layers as the headset's two eyes have). It does nothing in a headset session.
 
 ## URL parameters
 
@@ -220,9 +220,10 @@ shared, copy mode, and with `room=1`, and then two formations with `streaks=0`. 
 opened with `auto=0` and `shift=0` so that nothing changes the scene under them. Then it opens
 three formations in the fake room (`fakeroom=1&room=1`), shared and in copy mode, with landing
 and hiding in the swarm's shader, and takes a second screenshot of each looking down at the
-table; and it opens the rain with hiding and again with `hide=0`, counts the pixels lit behind
-the fake pillar on each with the room showing and with it not, and fails unless the room
-showing takes clearly more of them away with hiding than without. It ends by
+table. Two things there are measured, each on a page with the effect and on one without, by
+counting lit pixels with the room showing and with it not: hiding must take away most of the
+rain behind the fake pillar, and landing most of the galaxy beyond the fake wall, and the
+room showing must change nothing on the page without. It ends by
 playing a quiet passage and a drop at a formation, which must shift on it, and again under
 `shift=0`, which must not. A fake-room picture that is lit but wrong still passes: look at
 `artifacts/fake-room-*.png`. On a machine

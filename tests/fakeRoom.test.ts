@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
-import { FAKE_PILLAR, createFakeDepth, depthFromMetres, fakeDepthRow, fakeRoomSurfaces } from "../src/web/room/fakeRoom";
+import { FAKE_EYES, FAKE_PILLAR, createFakeDepth, depthFromMetres, fakeDepthRows, fakeRoomSurfaces } from "../src/web/room/fakeRoom";
 import { metresFromDepth } from "../src/web/scenes/swarmHiding";
 import { MAX_SURFACES } from "../src/web/room/surfaces";
 
@@ -71,15 +71,30 @@ describe("depthFromMetres", () => {
 
 describe("the fake depth picture", () => {
   const depth = createFakeDepth();
+  const metresOf = (value: number) => metresFromDepth(value, depth.near, depth.far);
+
+  it("has a layer for each of two eyes, side by side across the view as the headset's are", () => {
+    expect(FAKE_EYES).toBe(2);
+    expect(fakeDepthRows(10)).toHaveLength(20);
+  });
 
   it("is a pillar across part of the view, to the right of the middle, and far away everywhere else", () => {
-    const row = fakeDepthRow(10);
-    const metres = Array.from(row, (value) => metresFromDepth(value, depth.near, depth.far));
+    // Five columns an eye: ten across the whole view, each a tenth of it.
+    const acrossTheView = Array.from(fakeDepthRows(5), metresOf);
     expect(FAKE_PILLAR).toMatchObject({ left: 0.6, right: 0.8 });
-    metres.forEach((distance, column) => {
-      if (column === 6 || column === 7) expect(distance).toBeCloseTo(FAKE_PILLAR.distanceM, 4);
+    acrossTheView.forEach((distance, tenth) => {
+      if (tenth === 6 || tenth === 7) expect(distance).toBeCloseTo(FAKE_PILLAR.distanceM, 4);
       else expect(distance).toBeCloseTo(depth.far, 1);
     });
+  });
+
+  it("puts the pillar in the right eye's layer alone, so a lookup that picked the wrong layer would miss it", () => {
+    const rows = Array.from(fakeDepthRows(10), metresOf);
+    const [leftEye, rightEye] = [rows.slice(0, 10), rows.slice(10)];
+    expect(leftEye.every((distance) => distance > 50)).toBe(true);
+    expect(rightEye.filter((distance) => distance < 50)).toHaveLength(4);
+    // 60% to 80% of the whole view is 20% to 60% of the right eye's half of it.
+    expect(rightEye.map((distance) => distance < 50)).toEqual([false, false, true, true, true, true, false, false, false, false]);
   });
 
   it("stands the pillar inside the fake room, nearer than the wall ahead", () => {
@@ -94,7 +109,8 @@ describe("the fake depth picture", () => {
     expect(texture.type).toBe(THREE.FloatType);
     expect(texture.magFilter).toBe(THREE.NearestFilter);
     expect(texture.minFilter).toBe(THREE.NearestFilter);
-    expect(texture.image.depth).toBe(1);
-    expect(texture.image.data).toEqual(fakeDepthRow());
+    expect(texture.image.depth).toBe(FAKE_EYES);
+    expect(texture.image.width * FAKE_EYES).toBe(fakeDepthRows().length);
+    expect(texture.image.data).toEqual(fakeDepthRows());
   });
 });

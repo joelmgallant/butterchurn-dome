@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FAKE_ROOM_VIEWS, hidingProblems } from "../scripts/checkFakeRoom.mjs";
+import { FAKE_ROOM_VIEWS, roomEffectProblems } from "../scripts/checkFakeRoom.mjs";
 
 describe("FAKE_ROOM_VIEWS", () => {
   it("opens every view in the fake room with the room showing, and holds the scene and formation still", () => {
@@ -21,30 +21,39 @@ describe("FAKE_ROOM_VIEWS", () => {
   });
 });
 
-describe("hidingProblems", () => {
+describe("roomEffectProblems", () => {
+  const HIDING = { effect: "hiding", where: "behind the pillar", off: "hide=0" };
   const unchanged = { roomShowing: 98_000, roomHidden: 100_000 };
 
-  it("has nothing to say when the room showing leaves far fewer pixels lit with hiding, and as many with hide=0", () => {
-    expect(hidingProblems({ roomShowing: 40_000, roomHidden: 100_000 }, unchanged)).toEqual([]);
+  it("has nothing to say when the room showing leaves far fewer pixels lit with the effect, and as many without", () => {
+    expect(roomEffectProblems(HIDING, { roomShowing: 40_000, roomHidden: 100_000 }, unchanged)).toEqual([]);
   });
 
   it("compares each page with itself, so one page being many times brighter than the other does not matter", () => {
-    expect(hidingProblems({ roomShowing: 400_000, roomHidden: 1_000_000 }, { roomShowing: 9000, roomHidden: 9100 })).toEqual([]);
-    expect(hidingProblems({ roomShowing: 4000, roomHidden: 10_000 }, { roomShowing: 990_000, roomHidden: 1_000_000 })).toEqual([]);
+    const bright = { roomShowing: 400_000, roomHidden: 1_000_000 };
+    expect(roomEffectProblems(HIDING, bright, { roomShowing: 9000, roomHidden: 9100 })).toEqual([]);
+    expect(roomEffectProblems(HIDING, { roomShowing: 4000, roomHidden: 10_000 }, { roomShowing: 990_000, roomHidden: 1_000_000 })).toEqual([]);
   });
 
-  it("fails when hiding leaves as many pixels lit as hide=0 does, or nearly", () => {
-    expect(hidingProblems(unchanged, unchanged)).toHaveLength(1);
-    expect(hidingProblems({ roomShowing: 90_000, roomHidden: 100_000 }, unchanged)[0]).toContain("90% lit with it, 98% with hide=0");
+  it("fails when the effect leaves as many pixels lit as the page without it does, or nearly", () => {
+    expect(roomEffectProblems(HIDING, unchanged, unchanged)).toHaveLength(1);
+    const [problem] = roomEffectProblems(HIDING, { roomShowing: 90_000, roomHidden: 100_000 }, unchanged);
+    expect(problem).toBe("hiding should leave fewer pixels lit behind the pillar: the room showing leaves 90% lit with it, 98% with hide=0");
   });
 
-  it("fails when hide=0 hides as much as hiding does: something other than hiding is taking the points away", () => {
-    const hidden = { roomShowing: 40_000, roomHidden: 100_000 };
-    expect(hidingProblems(hidden, hidden)).toHaveLength(1);
+  it("fails when the page without the effect loses as much: something else is taking the points away", () => {
+    const taken = { roomShowing: 40_000, roomHidden: 100_000 };
+    expect(roomEffectProblems(HIDING, taken, taken)).toHaveLength(1);
   });
 
   it("fails, and says why, when either picture is too dark to compare on", () => {
-    expect(hidingProblems({ roomShowing: 0, roomHidden: 0 }, unchanged)[0]).toContain("too little is lit");
-    expect(hidingProblems({ roomShowing: 40_000, roomHidden: 100_000 }, { roomShowing: 10, roomHidden: 500 })[0]).toContain("too little is lit");
+    expect(roomEffectProblems(HIDING, { roomShowing: 0, roomHidden: 0 }, unchanged)[0]).toContain("too little is lit to measure hiding on");
+    expect(roomEffectProblems(HIDING, { roomShowing: 40_000, roomHidden: 100_000 }, { roomShowing: 10, roomHidden: 500 })[0]).toContain("too little is lit");
+  });
+
+  it("names the effect it was measuring", () => {
+    const landing = { effect: "landing", where: "beyond the wall", off: "land=0" };
+    expect(roomEffectProblems(landing, unchanged, unchanged)[0]).toContain("landing should leave fewer pixels lit beyond the wall");
+    expect(roomEffectProblems(landing, unchanged, unchanged)[0]).toContain("with land=0");
   });
 });
