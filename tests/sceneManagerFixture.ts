@@ -12,6 +12,8 @@ export const frame = (delta: number): FrameInfo => ({
   head: new THREE.Vector3(),
   forward: new THREE.Vector3(0, 0, -1),
   room: 0,
+  surfaces: [],
+  depth: null,
 });
 
 export function setUp(initial: SceneName) {

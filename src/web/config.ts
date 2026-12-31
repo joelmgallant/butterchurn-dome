@@ -24,6 +24,12 @@ export interface Config {
   autoShift: boolean;
   /** Draw the swarm's fast points as streaks. The most expensive thing the swarm does. */
   streaks: boolean;
+  /** Splash the swarm's points where they reach a real flat surface, while the room is showing. */
+  land: boolean;
+  /** Hide the swarm's points behind real objects, while the room is showing. */
+  hide: boolean;
+  /** On the flat page, stand a made-up room in for the headset's, so both can be checked without one. */
+  fakeRoom: boolean;
 }
 
 export const DEFAULT_CONFIG: Readonly<Config> = Object.freeze({
@@ -39,6 +45,9 @@ export const DEFAULT_CONFIG: Readonly<Config> = Object.freeze({
   showRoom: false,
   autoShift: true,
   streaks: true,
+  land: true,
+  hide: true,
+  fakeRoom: false,
 });
 
 const MIN_RESOLUTION = 512;
@@ -84,5 +93,8 @@ export function parseConfig(search: string): Config {
     showRoom: params.get("room") === "1",
     autoShift: params.get("shift") !== "0",
     streaks: params.get("streaks") !== "0",
+    land: params.get("land") !== "0",
+    hide: params.get("hide") !== "0",
+    fakeRoom: params.get("fakeroom") === "1",
   };
 }

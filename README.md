@@ -140,7 +140,7 @@ headset when it changes.
 
 | Scene | With the room showing |
 |---|---|
-| The swarm, in every formation | unchanged: points of light with no background of their own |
+| The swarm, in every formation | points of light with no background of their own, which now know the room is there: see below |
 | Floating shards | unchanged: solid panels floating in the room |
 | Dome, tunnel, terrain | see-through by brightness: bright parts glow over the room, dark parts show it |
 
@@ -149,6 +149,35 @@ inside it as a black backdrop, because a page cannot move between the two kinds 
 without ending one. Where mixed reality is not offered it falls back to `immersive-vr`: the
 toggle still changes state there, and on the desktop page, but there is no room to show, so
 the only effect is that the dome, tunnel and terrain are drawn see-through over black.
+
+### The swarm in the room
+
+While the room is showing, the swarm does two things with it. Both fade in and out with the
+room, and neither does anything in full VR.
+
+- **Landing.** A point that reaches a real flat surface (the floor, a wall, the ceiling, a
+  tabletop) splashes on it: a short flash that spreads a little over the surface, and then
+  the point is gone until its formation brings it back. Nothing is drawn beyond a surface, or
+  under a table. Rain and the fountain splash all the time; a wide formation leaves a sparkling
+  line where it meets a wall. The surfaces are the ones from the room setup done on the
+  headset, at most sixteen of them, the largest first. A couch is not a flat surface, so
+  points do not splash on it.
+- **Hiding.** A point behind a real object is hidden by it, with a soft edge, using the
+  headset's live depth picture of the room. This is the swarm's own test: the other scenes are
+  drawn exactly as before.
+
+For either to do anything the headset must have its **room setup done** (the space setup in
+the headset's own settings; the page never starts it), and the browser's **permission
+prompt on entering must be accepted**: the page asks for the room's surfaces and its depth as
+optional features of the session, and the prompt is the only new thing a viewer sees. If
+either is refused or missing, or there is no room setup, that effect is simply off and the
+swarm behaves as it did before. `land=0` and `hide=0` switch each off and stop the page asking
+for it; with both, the session is the one the page asked for before any of this.
+
+`fakeroom=1` is for checking without a headset. On the flat page it stands a made-up room in
+for the headset's (a floor, four walls, a ceiling and a table, drawn as faint outlines) and a
+made-up depth picture (a pillar under a metre away, across part of the view to the right of the
+middle, in two layers as the headset's two eyes have). It does nothing in a headset session.
 
 ## URL parameters
 
@@ -163,6 +192,9 @@ the only effect is that the dome, tunnel and terrain are drawn see-through over 
 | `shift` | on | `shift=0` stops the swarm changing formation on its own at big moments in the music |
 | `streaks` | on | `streaks=0` draws the swarm's fast points as round dots, not streaks, and saves what streaks cost |
 | `room` | off | `room=1` starts with the real room showing |
+| `land` | on | `land=0` stops the swarm's points splashing on the room's flat surfaces, and the page asking the headset for them |
+| `hide` | on | `hide=0` stops real objects hiding the swarm's points, and the page asking the headset for depth |
+| `fakeroom` | off | `fakeroom=1` gives the flat page a made-up room and depth picture, to check landing and hiding without a headset |
 | `tunnel` | `slow` | how fast the tunnel walls pass: `slow`, `fast` or `still`. Forward motion in VR does not suit everyone |
 
 `tiles` also sets the tiling of the swarm's colours and the terrain's sky.
@@ -177,7 +209,7 @@ npm test            # unit tests
 npm run typecheck
 npm run dev         # page with hot reload on :5173, proxied to a running relay
 npm run build && npm run check-page -- "scene=tunnel" "scene=terrain&copy=1"
-npm run fps-log     # frame rate on the headset, per scene, formation, streaks, room state and preset
+npm run fps-log     # frame rate on the headset, per scene, formation, streaks, room state, landing, hiding and preset
 ```
 
 `check-page` opens each view in headless Chrome against its own relay and fake source, fails
@@ -185,14 +217,25 @@ on a console error, a black picture, or a preset, scene, room or song change tha
 happen, on a step between two formations that goes black or draws the curtain, and on any other
 step that does not. It leaves screenshots in `artifacts/`. By default it opens every scene three times:
 shared, copy mode, and with `room=1`, and then two formations with `streaks=0`. Its views are
-opened with `auto=0` and `shift=0` so that nothing changes the scene under them. It ends by
+opened with `auto=0` and `shift=0` so that nothing changes the scene under them. Then it opens
+three formations in the fake room (`fakeroom=1&room=1`), shared and in copy mode, with landing
+and hiding in the swarm's shader, and takes a second screenshot of each looking down at the
+table. Two things there are measured, each on a page with the effect and on one without, by
+counting lit pixels with the room showing and with it not: hiding must take away most of the
+rain behind the fake pillar, and landing most of the galaxy beyond the fake wall, and the
+room showing must change nothing on the page without. It ends by
 playing a quiet passage and a drop at a formation, which must shift on it, and again under
-`shift=0`, which must not. On a machine
-without a GPU, set `DOME_SOFTWARE_GL=1`; the whole run then takes about 25 minutes.
+`shift=0`, which must not. A fake-room picture that is lit but wrong still passes: look at
+`artifacts/fake-room-*.png`. On a machine
+without a GPU, set `DOME_SOFTWARE_GL=1`; the whole run then takes about half an hour.
 
 `fps-log` watches every dome tab open in the Quest browser and takes each second's sample from
 the one that is presenting, so a stale tab left open does not get logged in place of the one
-being worn. Its rows say which formation the swarm was in and whether streaks were on.
+being worn. Its rows say which formation the swarm was in and whether streaks were on, and
+what the swarm was doing with the room: `land` and `hide` as the page was asked for them,
+`surfaces` (how many flat surfaces the headset gave it; 0 means landing is doing nothing) and
+`depth` (`live` when there is a depth picture to hide behind). To see what landing and hiding
+cost, log the same formation with both on, with `hide=0`, and with `land=0&hide=0`.
 Headless Chrome has no headset, so the mixed-reality session and how anything looks over a
 real room are only ever checked on the Quest.
 
@@ -201,6 +244,10 @@ Each scene is one module in `src/web/scenes/` behind the contract in `types.ts`,
 Each of its formations is a module in `scenes/formations/` holding a plain TypeScript function
 and the shader chunk written from it, side by side; `scenes/swarmShader.ts` puts the chunks
 together. The TypeScript is what the unit tests run, so change the two together.
+What the page knows of the real room is in `src/web/room/`: `roomSense.ts` hands each frame
+the room's surfaces and depth picture, from the headset or the fake room, and what the swarm
+does with them is in `scenes/swarmLanding.ts` and `scenes/swarmHiding.ts`, each again a plain
+function beside its shader chunk.
 
 The Butterchurn build in `vendor/` comes from a fork; see [vendor/README.md](vendor/README.md).
 

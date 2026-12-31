@@ -1,4 +1,6 @@
 import type * as THREE from "three";
+import type { DepthView } from "../room/depthReader";
+import type { Surface } from "../room/surfaces";
 
 /**
  * The shapes the one swarm of points can take, in the order they are stepped through. Each is
@@ -54,6 +56,10 @@ export interface FrameInfo {
   forward: THREE.Vector3;
   /** How much of the real room shows: 0 is full VR (black behind the scene), 1 is the room. */
   room: number;
+  /** The real room's flat surfaces, in world space: [] whenever there is nothing to go on. */
+  surfaces: readonly Surface[];
+  /** The depth picture of the real room, or null whenever there is none. */
+  depth: DepthView | null;
 }
 
 /**
@@ -74,6 +80,10 @@ export interface SceneSettings {
   tunnelSpeed: TunnelSpeed;
   /** Whether the swarm may draw its fast points as streaks. */
   streaks: boolean;
+  /** Whether the swarm's points splash where they reach one of the room's surfaces. */
+  land: boolean;
+  /** Whether the swarm's points are hidden behind real objects. */
+  hide: boolean;
 }
 
 export type SceneFactory = (inputs: SceneInputs, settings: SceneSettings) => DomeScene;

@@ -8,7 +8,7 @@ describe("parseConfig", () => {
   });
 
   it("reads every parameter", () => {
-    expect(parseConfig("?res=1536&tiles=2x1&copy=1&hud=1&scene=shards&auto=0&tunnel=fast&room=1&shift=0&streaks=0")).toEqual({
+    expect(parseConfig("?res=1536&tiles=2x1&copy=1&hud=1&scene=shards&auto=0&tunnel=fast&room=1&shift=0&streaks=0&land=0&hide=0&fakeroom=1")).toEqual({
       resolution: 1536,
       tilesAcross: 2,
       tilesDown: 1,
@@ -20,6 +20,9 @@ describe("parseConfig", () => {
       showRoom: true,
       autoShift: false,
       streaks: false,
+      land: false,
+      hide: false,
+      fakeRoom: true,
     });
   });
 
@@ -87,5 +90,21 @@ describe("parseConfig", () => {
 
   it("keeps the dome seamless by rounding the tiles across up to an even number", () => {
     expect(parseConfig("?tiles=3x2").tilesAcross).toBe(4);
+  });
+
+  it("lands the swarm on the room and hides it behind the room unless told not to", () => {
+    expect(DEFAULT_CONFIG).toMatchObject({ land: true, hide: true });
+    expect(parseConfig("?land=0").land).toBe(false);
+    expect(parseConfig("?land=0").hide).toBe(true);
+    expect(parseConfig("?hide=0").hide).toBe(false);
+    expect(parseConfig("?hide=0").land).toBe(true);
+    expect(parseConfig("?land=1&hide=yes")).toMatchObject({ land: true, hide: true });
+  });
+
+  it("stands a made-up room in for the headset only with fakeroom=1", () => {
+    expect(DEFAULT_CONFIG.fakeRoom).toBe(false);
+    expect(parseConfig("?fakeroom=1").fakeRoom).toBe(true);
+    expect(parseConfig("?fakeroom=0").fakeRoom).toBe(false);
+    expect(parseConfig("?fakeroom=yes").fakeRoom).toBe(false);
   });
 });

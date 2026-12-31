@@ -61,6 +61,23 @@ export function createStatus(element: HTMLElement) {
       element.dataset.streaks = drawn ? "on" : "off";
     },
     /**
+     * What the swarm is doing with the real room, for the frame-rate log: whether landing and
+     * hiding are switched on, how many surfaces there are to land on, and whether there is a
+     * depth picture to hide behind. On with no surfaces, or with no depth, is an effect doing
+     * nothing. Written only on a change: this is called every frame.
+     */
+    setRoomSense(sense: { land: boolean; hide: boolean; surfaces: number; depthLive: boolean }) {
+      const shown = {
+        land: sense.land ? "on" : "off",
+        hide: sense.hide ? "on" : "off",
+        surfaces: String(sense.surfaces),
+        depth: sense.depthLive ? "live" : "none",
+      };
+      for (const [name, value] of Object.entries(shown)) {
+        if (element.dataset[name] !== value) element.dataset[name] = value;
+      }
+    },
+    /**
      * Whether the black a scene change fades through is being drawn. The page check reads it to
      * tell a fade from a flow between two of the swarm's formations, which draws no curtain.
      */

@@ -8,7 +8,7 @@ import { STREAK_SECONDS, earlierShiftProgress } from "../src/web/scenes/swarmStr
 import { AVERAGE_AUDIO, RIPPLE_SECONDS } from "../src/web/scenes/swarmMotion";
 import type { FrameInfo, SceneSettings } from "../src/web/scenes/types";
 
-const SETTINGS: SceneSettings = { tilesAcross: 4, tilesDown: 2, tunnelSpeed: "slow", streaks: true };
+const SETTINGS: SceneSettings = { tilesAcross: 4, tilesDown: 2, tunnelSpeed: "slow", streaks: true, land: false, hide: false };
 
 function frame(delta: number, overrides: Partial<FrameInfo> = {}): FrameInfo {
   return {
@@ -18,6 +18,8 @@ function frame(delta: number, overrides: Partial<FrameInfo> = {}): FrameInfo {
     head: new THREE.Vector3(0, 1.6, 0),
     forward: new THREE.Vector3(0, 0, -1),
     room: 0,
+    surfaces: [],
+    depth: null,
     ...overrides,
   };
 }

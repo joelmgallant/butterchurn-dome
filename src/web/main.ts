@@ -11,6 +11,7 @@ import { connectLink } from "./link";
 import { enableDragLook } from "./look";
 import { RESTING_MOMENT } from "./moment";
 import { createCopyMilkdrop, createSharedMilkdrop } from "./milkdrop";
+import { createRoomSense } from "./room/roomSense";
 import { advanceRoomView, initialRoomView, toggleRoom } from "./roomView";
 import { createSceneManager } from "./sceneManager";
 import { sceneFactory } from "./scenes/registry";
@@ -34,7 +35,7 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.xr.enabled = true;
 // The floor is at height 0, in the headset and (through the camera's height) on the flat page.
 renderer.xr.setReferenceSpaceType("local-floor");
-document.body.appendChild(createEnterButton(renderer));
+document.body.appendChild(createEnterButton(renderer, config));
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(80, window.innerWidth / window.innerHeight, 0.1, 100);
@@ -63,6 +64,8 @@ const hud = createHud(config.showHud);
 camera.add(hud.mesh);
 enableDragLook(canvas, camera);
 
+const roomSense = createRoomSense(renderer, config);
+if (roomSense.fakeRoomOutline) scene.add(roomSense.fakeRoomOutline);
 let roomView = initialRoomView(config.showRoom);
 status.setRoom(roomView.showRoom);
 status.setStreaks(streaksDrawn(config.streaks));
@@ -145,7 +148,9 @@ renderer.setAnimationLoop((_time, xrFrame?: XRFrame) => {
   const autoShift = autoShiftStep(moment, levels, delta, config.autoShift ? scenes.restingFormation() : null, Math.random);
   moment = autoShift.state;
   if (autoShift.shiftTo) scenes.request(autoShift.shiftTo);
-  scenes.update({ seconds: (now - pageStart) / 1000, delta, levels, head, forward, room });
+  const sensed = roomSense.read();
+  status.setRoomSense({ land: config.land, hide: config.hide, surfaces: sensed.surfaces.length, depthLive: sensed.depth !== null });
+  scenes.update({ seconds: (now - pageStart) / 1000, delta, levels, head, forward, room, ...sensed });
   backdrop.setRoomAmount(backdropRoomAmount(renderer.xr.getEnvironmentBlendMode(), room));
   curtain.setBrightness(scenes.brightness());
   status.setCurtain(scenes.brightness() < 1);
