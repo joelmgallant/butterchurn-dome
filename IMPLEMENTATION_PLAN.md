@@ -111,7 +111,7 @@ export function sessionOptionsFor(config: Pick<Config, "land" | "hide">): XRSess
   the other side; axes unit and at right angles; largest-first and the limit),
   `tests/fakeRoom.test.ts` (every normal faces the room's centre at head height; the table
   top faces up), `tests/config.test.ts` (the three options and their defaults).
-- Status: Not started
+- Status: Complete
 
 ## Stage 2: Landing
 
