@@ -17,6 +17,10 @@ const sample = (overrides: Partial<StatusSample> = {}): StatusSample => ({
   scene: "rain",
   room: "off",
   streaks: "on",
+  land: "on",
+  hide: "on",
+  surfaces: 5,
+  depth: "live",
   ...overrides,
 });
 
@@ -92,12 +96,34 @@ describe("sampleKey and rowFor", () => {
     expect(sampleKey(sample({ text: "Live from Cider · Another preset" }))).not.toBe(key);
   });
 
+  it("files samples by what the swarm is doing with the room: landing, hiding, the surface count and live depth", () => {
+    const key = sampleKey(sample());
+    expect(sampleKey(sample({ land: "off" }))).not.toBe(key);
+    expect(sampleKey(sample({ hide: "off" }))).not.toBe(key);
+    expect(sampleKey(sample({ surfaces: 0 }))).not.toBe(key);
+    expect(sampleKey(sample({ depth: "none" }))).not.toBe(key);
+  });
+
+  it("writes the room columns into the row, the surface count as a number", () => {
+    expect(rowFor(sampleKey(sample({ land: "on", hide: "off", surfaces: 7, depth: "none" })), [72])).toMatchObject({
+      land: "on",
+      hide: "off",
+      surfaces: 7,
+      depth: "none",
+      preset: "Geiss · Spiral Artifact",
+    });
+  });
+
   it("writes the formation and the streaks setting into the row", () => {
     expect(rowFor(sampleKey(sample()), [72, 72, 72])).toEqual({
       scene: "rain",
       formation: "rain",
       streaks: "on",
       room: "off",
+      land: "on",
+      hide: "on",
+      surfaces: 5,
+      depth: "live",
       preset: "Geiss · Spiral Artifact",
       seconds: 3,
       min: 72,

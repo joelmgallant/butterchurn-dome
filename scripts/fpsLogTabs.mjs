@@ -36,15 +36,20 @@ export function formationOf(scene) {
   return FORMATIONS.includes(scene) ? scene : "-";
 }
 
-/** What a sample is grouped by. Tabs separate the parts: no status value contains one. */
+/**
+ * What a sample is grouped by. Tabs separate the parts: no status value contains one. The room
+ * columns are what the swarm is doing with the real room: landing and hiding as switched, how
+ * many surfaces there are to land on, and whether there is a depth picture to hide behind.
+ */
 export function sampleKey(sample) {
   const preset = sample.text.split(" · ").slice(1).join(" · ");
-  return [sample.scene, formationOf(sample.scene), sample.streaks, sample.room, preset].join("\t");
+  const { scene, streaks, room, land, hide, surfaces, depth } = sample;
+  return [scene, formationOf(scene), streaks, room, land, hide, surfaces, depth, preset].join("\t");
 }
 
 /** One row of the log from a key and the frame rates filed under it. */
 export function rowFor(key, samples) {
-  const [scene, formation, streaks, room, preset] = key.split("\t");
+  const [scene, formation, streaks, room, land, hide, surfaces, depth, preset] = key.split("\t");
   // The first two samples of a preset cover its crossfade and shader compile.
   const settled = samples.length > 3 ? samples.slice(2) : samples;
   const average = settled.reduce((sum, fps) => sum + fps, 0) / settled.length;
@@ -53,6 +58,10 @@ export function rowFor(key, samples) {
     formation,
     streaks,
     room,
+    land,
+    hide,
+    surfaces: Number(surfaces),
+    depth,
     preset,
     seconds: samples.length,
     min: Math.min(...settled),

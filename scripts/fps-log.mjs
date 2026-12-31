@@ -1,5 +1,6 @@
 // Logs the page's frame rate on the headset while it is presenting in VR, grouped by scene,
-// by the swarm's formation, by whether streaks are on, by whether the room is showing, and by
+// by the swarm's formation, by whether streaks are on, by whether the room is showing, by what
+// the swarm is doing with the room (landing, hiding, the surface count, live depth), and by
 // preset. It reads the dome tabs over the Quest browser's debug port (never any other tab),
 // takes each sample from whichever of them is presenting, and asks the relay for a new preset
 // every few seconds so a run covers several.
@@ -33,9 +34,15 @@ await wait(1000);
 const tabs = domeTabs(await (await fetch(`http://127.0.0.1:${DEBUG_PORT}/json`)).json(), FRAGMENT);
 if (tabs.length === 0) throw new Error(`no headset tab whose address contains "${FRAGMENT}"`);
 
+// A page from before the room-aware swarm has none of the room attributes: it neither lands nor hides.
 const READ_STATUS = `(() => {
   const status = document.querySelector("#status");
-  return { text: status.textContent, fps: Number(status.dataset.fps), presenting: status.dataset.presenting === "true", scene: status.dataset.scene ?? "dome", room: status.dataset.room ?? "off", streaks: status.dataset.streaks ?? "off" };
+  const { fps, presenting, scene, room, streaks, land, hide, surfaces, depth } = status.dataset;
+  return {
+    text: status.textContent, fps: Number(fps), presenting: presenting === "true", scene: scene ?? "dome",
+    room: room ?? "off", streaks: streaks ?? "off",
+    land: land ?? "off", hide: hide ?? "off", surfaces: Number(surfaces ?? 0), depth: depth ?? "none",
+  };
 })()`;
 
 /**

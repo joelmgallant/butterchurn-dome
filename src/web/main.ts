@@ -148,7 +148,9 @@ renderer.setAnimationLoop((_time, xrFrame?: XRFrame) => {
   const autoShift = autoShiftStep(moment, levels, delta, config.autoShift ? scenes.restingFormation() : null, Math.random);
   moment = autoShift.state;
   if (autoShift.shiftTo) scenes.request(autoShift.shiftTo);
-  scenes.update({ seconds: (now - pageStart) / 1000, delta, levels, head, forward, room, ...roomSense.read() });
+  const sensed = roomSense.read();
+  status.setRoomSense({ land: config.land, hide: config.hide, surfaces: sensed.surfaces.length, depthLive: sensed.depth !== null });
+  scenes.update({ seconds: (now - pageStart) / 1000, delta, levels, head, forward, room, ...sensed });
   backdrop.setRoomAmount(backdropRoomAmount(renderer.xr.getEnvironmentBlendMode(), room));
   curtain.setBrightness(scenes.brightness());
   status.setCurtain(scenes.brightness() < 1);

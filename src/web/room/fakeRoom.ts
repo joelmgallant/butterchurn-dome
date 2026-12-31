@@ -53,8 +53,8 @@ export const FAKE_PILLAR = Object.freeze({
   /** The pillar's sides, as shares of the way across the view. */
   left: 0.6,
   right: 0.8,
-  /** How far away its face is. */
-  distanceM: 1,
+  /** How far away its face is: inside the fake room, with some of the swarm on each side of it. */
+  distanceM: 0.8,
 });
 /** The distances the fake picture's depths of 0 and 1 stand for: the flat page's camera's. */
 const FAKE_NEAR_M = 0.1;

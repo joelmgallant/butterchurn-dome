@@ -11,6 +11,13 @@ export interface StatusSample {
   scene: string;
   room: string;
   streaks: string;
+  /** Landing and hiding as the page was asked for them: "on" or "off". */
+  land: string;
+  hide: string;
+  /** How many of the room's surfaces the swarm has to land on. */
+  surfaces: number;
+  /** Whether there is a depth picture to hide behind: "live" or "none". */
+  depth: string;
 }
 
 export interface LogRow {
@@ -18,6 +25,10 @@ export interface LogRow {
   formation: string;
   streaks: string;
   room: string;
+  land: string;
+  hide: string;
+  surfaces: number;
+  depth: string;
   preset: string;
   seconds: number;
   min: number;
