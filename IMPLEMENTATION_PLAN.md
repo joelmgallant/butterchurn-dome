@@ -174,7 +174,7 @@ export function sessionOptionsFor(config: Pick<Config, "land" | "hide">): XRSess
   `hideAmount` 0 always fully shown; the amount helper), `tests/session.test.ts`
   extended. A page-check view pair, with and without `hide=0`: fewer lit pixels inside the
   pillar's part of the picture with hiding on.
-- Status: Not started
+- Status: Complete
 
 ## Stage 5: Logger, page check, README
 
@@ -185,7 +185,7 @@ export function sessionOptionsFor(config: Pick<Config, "land" | "hide">): XRSess
 - Success criteria: all four checks pass; `npm run fps-log` output has the new columns; no
   module over 200 lines.
 - Tests: unit tests for any new pure helper in the scripts, as `fpsLogTabs.mjs` has.
-- Status: Not started
+- Status: Complete
 
 ## Stage 6: Headset pass (needs a person in the headset; not for the build box)
 

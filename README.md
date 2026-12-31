@@ -226,7 +226,7 @@ showing takes clearly more of them away with hiding than without. It ends by
 playing a quiet passage and a drop at a formation, which must shift on it, and again under
 `shift=0`, which must not. A fake-room picture that is lit but wrong still passes: look at
 `artifacts/fake-room-*.png`. On a machine
-without a GPU, set `DOME_SOFTWARE_GL=1`; the whole run then takes about 25 minutes.
+without a GPU, set `DOME_SOFTWARE_GL=1`; the whole run then takes about half an hour.
 
 `fps-log` watches every dome tab open in the Quest browser and takes each second's sample from
 the one that is presenting, so a stale tab left open does not get logged in place of the one
