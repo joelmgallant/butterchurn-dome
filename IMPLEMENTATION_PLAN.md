@@ -145,7 +145,7 @@ export function sessionOptionsFor(config: Pick<Config, "land" | "hide">): XRSess
   `tests/planeReader.test.ts` with made-up frames, planes and poses (first read; unchanged
   set not re-read; a changed `lastChangedTime` re-read; a plane removed; no pose; no
   `detectedPlanes`).
-- Status: Not started
+- Status: Complete
 
 ## Stage 4: Hiding
 
