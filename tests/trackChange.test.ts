@@ -61,6 +61,7 @@ describe("a track change in the scene manager", () => {
     head: new THREE.Vector3(),
     forward: new THREE.Vector3(0, 0, -1),
     room: 0,
+    surfaces: [],
   });
 
   function setUp(autoScene: boolean, initial: SceneName = "dome") {

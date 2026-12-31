@@ -4,6 +4,7 @@ import { FORMATIONS, formationIndex } from "./formations/index";
 import { createSwarmSeeds } from "./formations/seeds";
 import { bassPulse, wrappedClock } from "./formations/shared";
 import { createAdditivePoints } from "./pointSprite";
+import { createRoomUniforms, createRoomUpdate } from "./swarmRoom";
 import { RESTING_SWARM_FRAME, advanceSwarmFrame } from "./swarmFrame";
 import { twinkleStrength } from "./swarmLook";
 import type { SwarmAudio } from "./swarmMotion";
@@ -52,7 +53,7 @@ function pointDiameter(shift: ShiftState, audio: SwarmAudio): number {
  */
 export function createSwarmScene(
   { texture, waveform }: SceneInputs,
-  { tilesAcross, tilesDown, streaks: streaksAsked }: SceneSettings,
+  { tilesAcross, tilesDown, streaks: streaksAsked, land }: SceneSettings,
 ): SwarmScene {
   const streaks = streaksDrawn(streaksAsked);
   const seeds = createSwarmSeeds({ count: SWARM_POINT_COUNT, tilesAcross, tilesDown, seed: SEED });
@@ -84,9 +85,11 @@ export function createSwarmScene(
     rippleAges: { value: new THREE.Vector2(...motion.rippleAges) },
     pointDiameter: { value: pointDiameter(shift, motion.audio) },
     viewportHeight: { value: 1 },
+    ...createRoomUniforms(),
   };
+  const updateRoom = createRoomUpdate(uniforms, { land });
   const { points, material } = createAdditivePoints(geometry, uniforms, {
-    vertexShader: swarmVertexShader(streaks),
+    vertexShader: swarmVertexShader(streaks, { land }),
     fragmentShader: swarmFragmentShader(streaks),
   });
 
@@ -124,6 +127,7 @@ export function createSwarmScene(
       uniforms.shiftProgress.value = isShifting(shift) ? shift.progress : 1;
       uniforms.earlierShiftProgress.value = earlierShiftProgress(shift.progress, isShifting(shift));
       uniforms.pointDiameter.value = pointDiameter(shift, motion.audio);
+      updateRoom(frame);
     },
     dispose() {
       geometry.dispose();

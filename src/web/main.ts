@@ -11,6 +11,7 @@ import { connectLink } from "./link";
 import { enableDragLook } from "./look";
 import { RESTING_MOMENT } from "./moment";
 import { createCopyMilkdrop, createSharedMilkdrop } from "./milkdrop";
+import { createRoomSense } from "./room/roomSense";
 import { advanceRoomView, initialRoomView, toggleRoom } from "./roomView";
 import { createSceneManager } from "./sceneManager";
 import { sceneFactory } from "./scenes/registry";
@@ -63,6 +64,8 @@ const hud = createHud(config.showHud);
 camera.add(hud.mesh);
 enableDragLook(canvas, camera);
 
+const roomSense = createRoomSense(renderer, config);
+if (roomSense.fakeRoomOutline) scene.add(roomSense.fakeRoomOutline);
 let roomView = initialRoomView(config.showRoom);
 status.setRoom(roomView.showRoom);
 status.setStreaks(streaksDrawn(config.streaks));
@@ -145,7 +148,7 @@ renderer.setAnimationLoop((_time, xrFrame?: XRFrame) => {
   const autoShift = autoShiftStep(moment, levels, delta, config.autoShift ? scenes.restingFormation() : null, Math.random);
   moment = autoShift.state;
   if (autoShift.shiftTo) scenes.request(autoShift.shiftTo);
-  scenes.update({ seconds: (now - pageStart) / 1000, delta, levels, head, forward, room });
+  scenes.update({ seconds: (now - pageStart) / 1000, delta, levels, head, forward, room, ...roomSense.read(head) });
   backdrop.setRoomAmount(backdropRoomAmount(renderer.xr.getEnvironmentBlendMode(), room));
   curtain.setBrightness(scenes.brightness());
   status.setCurtain(scenes.brightness() < 1);

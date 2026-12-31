@@ -130,7 +130,7 @@ export function sessionOptionsFor(config: Pick<Config, "land" | "hide">): XRSess
   wins; `landAmount` 0 returns the place untouched and fully shown; the amount helper).
   Add a `fakeroom=1&room=1&scene=rain` view to the page check and look at its screenshot
   and the fountain's and galaxy's before committing.
-- Status: Not started
+- Status: Complete
 
 ## Stage 3: Live planes
 
