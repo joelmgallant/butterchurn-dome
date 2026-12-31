@@ -21,23 +21,27 @@ export function createAnchor(
   return onSwapIn(sceneObject, (frame) => anchored.position.copy(frame.head));
 }
 
+/** The turn about the vertical axis that points an object's own -z along `forward` (a horizontal unit vector). */
+export function facingYaw(forward: { x: number; z: number }): number {
+  return Math.atan2(-forward.x, -forward.z);
+}
+
 /**
- * For scenes that sit in the room in front of the viewer. Placed once per swap-in like the
- * above, but ahead of the head, along the floor in the direction the viewer is facing at that
- * moment. The height is measured from the floor, not the head, so the scene is at the same
- * place in the room whether the viewer is sitting or standing.
+ * For the swarm, which sits in the room round and ahead of the viewer. Placed once per swap-in
+ * like the above, but on the floor under the head and turned to face the way the viewer is
+ * facing at that moment: the object's own -z is then "ahead". Heights inside it are measured
+ * from the floor, so what it holds is at the same place in the room whether the viewer is
+ * sitting or standing. `onPlaced` is told how high the head was, for whatever is centred on it.
  */
-export function createAnchorAhead(
+export function createFloorAnchor(
   sceneObject: THREE.Object3D,
-  placement: { distance: number; height: number },
+  onPlaced: (headHeight: number) => void,
 ): (frame: FrameInfo) => void {
-  return onSwapIn(sceneObject, ({ head, forward }) =>
-    sceneObject.position.set(
-      head.x + forward.x * placement.distance,
-      placement.height,
-      head.z + forward.z * placement.distance,
-    ),
-  );
+  return onSwapIn(sceneObject, ({ head, forward }) => {
+    sceneObject.position.set(head.x, 0, head.z);
+    sceneObject.rotation.set(0, facingYaw(forward), 0);
+    onPlaced(head.y);
+  });
 }
 
 /** Runs `place` on the first update after each time the scene's object is attached. */

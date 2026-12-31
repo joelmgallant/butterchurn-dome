@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CONFIG, parseConfig } from "../src/web/config";
+import { SCENE_NAMES } from "../src/web/scenes/types";
 
 describe("parseConfig", () => {
   it("uses the defaults for an empty query", () => {
@@ -7,7 +8,7 @@ describe("parseConfig", () => {
   });
 
   it("reads every parameter", () => {
-    expect(parseConfig("?res=1536&tiles=2x1&copy=1&hud=1&scene=shards&auto=0&tunnel=fast&room=1")).toEqual({
+    expect(parseConfig("?res=1536&tiles=2x1&copy=1&hud=1&scene=shards&auto=0&tunnel=fast&room=1&shift=0&streaks=0")).toEqual({
       resolution: 1536,
       tilesAcross: 2,
       tilesDown: 1,
@@ -17,6 +18,8 @@ describe("parseConfig", () => {
       autoScene: false,
       tunnelSpeed: "fast",
       showRoom: true,
+      autoShift: false,
+      streaks: false,
     });
   });
 
@@ -34,8 +37,10 @@ describe("parseConfig", () => {
     expect(DEFAULT_CONFIG).toMatchObject({ scene: "dome", autoScene: true, tunnelSpeed: "slow" });
   });
 
-  it("reads each scene name and falls back to the dome for an unknown one", () => {
-    for (const name of ["dome", "tunnel", "particles", "terrain", "shards", "orb", "fountain", "vortex"]) {
+  it("reads each scene name, the swarm's formations among them, and falls back to the dome for an unknown one", () => {
+    expect(SCENE_NAMES).toHaveLength(12);
+    expect(parseConfig("?scene=galaxy").scene).toBe("galaxy");
+    for (const name of SCENE_NAMES) {
       expect(parseConfig(`?scene=${name}`).scene).toBe(name);
     }
     expect(parseConfig("?scene=lasers").scene).toBe("dome");
@@ -54,6 +59,23 @@ describe("parseConfig", () => {
     expect(parseConfig("?auto=0").autoScene).toBe(false);
     expect(parseConfig("?auto=1").autoScene).toBe(true);
     expect(parseConfig("?auto=off").autoScene).toBe(true);
+  });
+
+  it("lets the swarm change formation on its own unless told shift=0", () => {
+    expect(DEFAULT_CONFIG.autoShift).toBe(true);
+    expect(parseConfig("?shift=0").autoShift).toBe(false);
+    expect(parseConfig("?shift=1").autoShift).toBe(true);
+    expect(parseConfig("?shift=off").autoShift).toBe(true);
+    // The two switches are separate: one is about songs and scenes, the other about big moments.
+    expect(parseConfig("?auto=0").autoShift).toBe(true);
+    expect(parseConfig("?shift=0").autoScene).toBe(true);
+  });
+
+  it("draws streaks unless told streaks=0", () => {
+    expect(DEFAULT_CONFIG.streaks).toBe(true);
+    expect(parseConfig("?streaks=0").streaks).toBe(false);
+    expect(parseConfig("?streaks=1").streaks).toBe(true);
+    expect(parseConfig("?streaks=no").streaks).toBe(true);
   });
 
   it("reads the tunnel speed and falls back to slow", () => {

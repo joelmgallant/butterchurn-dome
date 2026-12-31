@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { createAnchor, createAnchorAhead } from "../src/web/scenes/anchor";
+import { createAnchor, createFloorAnchor, facingYaw } from "../src/web/scenes/anchor";
 import type { FrameInfo } from "../src/web/scenes/types";
 
 function frameAt(seconds: number, head: THREE.Vector3, forward = new THREE.Vector3(0, 0, -1)): FrameInfo {
@@ -59,60 +59,68 @@ describe("createAnchor", () => {
   });
 });
 
-describe("createAnchorAhead", () => {
-  const PLACEMENT = { distance: 2, height: 1.2 };
+describe("facingYaw", () => {
+  it("turns an object's own -z to the way the viewer faces", () => {
+    for (const [x, z] of [[0, -1], [1, 0], [0, 1], [-1, 0], [Math.SQRT1_2, -Math.SQRT1_2]]) {
+      const ahead = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(0, facingYaw({ x, z }), 0));
+      expect(ahead.x).toBeCloseTo(x);
+      expect(ahead.z).toBeCloseTo(z);
+    }
+  });
+});
 
-  it("puts the scene the given distance ahead of the head, the way the viewer faces", () => {
+describe("createFloorAnchor", () => {
+  /** Where a spot in the object's own space is in the room. */
+  const inRoom = (object: THREE.Object3D, x: number, y: number, z: number) => {
+    object.updateMatrixWorld(true);
+    return object.localToWorld(new THREE.Vector3(x, y, z));
+  };
+
+  function placed(head: THREE.Vector3, forward?: THREE.Vector3) {
     const root = new THREE.Object3D();
     const object = new THREE.Object3D();
-    const anchor = createAnchorAhead(object, PLACEMENT);
+    const heights: number[] = [];
+    const anchor = createFloorAnchor(object, (headHeight) => void heights.push(headHeight));
     root.add(object);
-    anchor(frameAt(1, new THREE.Vector3(1, 1.6, 3), new THREE.Vector3(1, 0, 0)));
-    expect(object.position.toArray()).toEqual([3, 1.2, 3]);
+    anchor(frameAt(1, head, forward));
+    return { root, object, anchor, heights };
+  }
+
+  it("puts the object's origin on the floor under the head, with its -z the way the viewer faces", () => {
+    const { object } = placed(new THREE.Vector3(1, 1.6, 3), new THREE.Vector3(1, 0, 0));
+    expect(object.position.toArray()).toEqual([1, 0, 3]);
+    const twoAhead = inRoom(object, 0, 1.2, -2);
+    expect(twoAhead.x).toBeCloseTo(3);
+    expect(twoAhead.y).toBeCloseTo(1.2);
+    expect(twoAhead.z).toBeCloseTo(3);
   });
 
-  it("takes its height from the floor, not from the head", () => {
-    const root = new THREE.Object3D();
-    const seated = new THREE.Object3D();
-    const standing = new THREE.Object3D();
-    const anchorSeated = createAnchorAhead(seated, PLACEMENT);
-    const anchorStanding = createAnchorAhead(standing, PLACEMENT);
-    root.add(seated, standing);
-    anchorSeated(frameAt(1, new THREE.Vector3(0, 1.1, 0)));
-    anchorStanding(frameAt(1, new THREE.Vector3(0, 1.8, 0)));
-    expect(seated.position.y).toBe(1.2);
-    expect(standing.position.y).toBe(1.2);
-  });
-
-  it("stands on the floor at height 0", () => {
-    const root = new THREE.Object3D();
-    const object = new THREE.Object3D();
-    const anchor = createAnchorAhead(object, { distance: 2, height: 0 });
-    root.add(object);
-    anchor(frameAt(1, new THREE.Vector3(0, 1.6, 0)));
-    expect(object.position.toArray()).toEqual([0, 0, -2]);
+  it("measures heights from the floor, and reports how high the head was", () => {
+    const seated = placed(new THREE.Vector3(0, 1.1, 0));
+    const standing = placed(new THREE.Vector3(0, 1.8, 0));
+    expect(inRoom(seated.object, 0, 1.2, 0).y).toBeCloseTo(1.2);
+    expect(inRoom(standing.object, 0, 1.2, 0).y).toBeCloseTo(1.2);
+    expect(seated.heights).toEqual([1.1]);
+    expect(standing.heights).toEqual([1.8]);
   });
 
   it("stays put while it is showing, though the viewer walks and turns", () => {
-    const root = new THREE.Object3D();
-    const object = new THREE.Object3D();
-    const anchor = createAnchorAhead(object, PLACEMENT);
-    root.add(object);
-    anchor(frameAt(1, new THREE.Vector3(0, 1.6, 0)));
+    const { object, anchor, heights } = placed(new THREE.Vector3(0, 1.6, 0));
     anchor(frameAt(1.01, new THREE.Vector3(0.5, 1.6, 0), new THREE.Vector3(1, 0, 0)));
-    anchor(frameAt(9, new THREE.Vector3(2, 1.6, 2), new THREE.Vector3(0, 0, 1)));
-    expect(object.position.toArray()).toEqual([0, 1.2, -2]);
+    anchor(frameAt(9, new THREE.Vector3(2, 1.2, 2), new THREE.Vector3(0, 0, 1)));
+    expect(object.position.toArray()).toEqual([0, 0, 0]);
+    expect(inRoom(object, 0, 0, -2).z).toBeCloseTo(-2);
+    expect(heights).toEqual([1.6]);
   });
 
   it("is placed again, from the new head and facing, each time the scene is swapped back in", () => {
-    const root = new THREE.Object3D();
-    const object = new THREE.Object3D();
-    const anchor = createAnchorAhead(object, PLACEMENT);
-    root.add(object);
-    anchor(frameAt(1, new THREE.Vector3(0, 1.6, 0)));
+    const { root, object, anchor, heights } = placed(new THREE.Vector3(0, 1.6, 0));
     root.remove(object);
     root.add(object);
-    anchor(frameAt(2, new THREE.Vector3(1, 1.6, 1), new THREE.Vector3(0, 0, 1)));
-    expect(object.position.toArray()).toEqual([1, 1.2, 3]);
+    anchor(frameAt(2, new THREE.Vector3(1, 1.4, 1), new THREE.Vector3(0, 0, 1)));
+    const twoAhead = inRoom(object, 0, 0, -2);
+    expect(twoAhead.x).toBeCloseTo(1);
+    expect(twoAhead.z).toBeCloseTo(3);
+    expect(heights).toEqual([1.6, 1.4]);
   });
 });

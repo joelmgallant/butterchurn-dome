@@ -1,83 +1,9 @@
 import type * as THREE from "three";
-import { nextScene, type DomeScene, type FrameInfo, type SceneName } from "./scenes/types";
+import { brightness, eventForTrack, idleAt, reduce, type TransitionEvent } from "./sceneTransition";
+import type { SwarmScene } from "./scenes/swarm";
+import { isFormationName, type DomeScene, type FormationName, type FrameInfo, type SceneName } from "./scenes/types";
 
-/** Each half of a transition: out to black, then back. */
-export const FADE_SECONDS = 0.5;
-
-export type TransitionPhase = "idle" | "fadingOut" | "fadingIn";
-
-export interface TransitionState {
-  /** The scene being drawn. */
-  current: SceneName;
-  /** The scene being headed for; the same as `current` once it has been swapped in. */
-  target: SceneName;
-  phase: TransitionPhase;
-  /** How far through the phase, 0 to 1. Always 0 while idle. */
-  progress: number;
-}
-
-export type TransitionEvent =
-  | { type: "request"; scene: SceneName }
-  /** The scene after the one being headed for, so two quick presses move two scenes on. */
-  | { type: "next" }
-  | { type: "tick"; delta: number };
-
-export function idleAt(scene: SceneName): TransitionState {
-  return { current: scene, target: scene, phase: "idle", progress: 0 };
-}
-
-/** How much of the picture shows: 1 outside a transition, 0 at the moment of the swap. */
-export function brightness(state: TransitionState): number {
-  if (state.phase === "idle") return 1;
-  return state.phase === "fadingOut" ? 1 - state.progress : state.progress;
-}
-
-function requestScene(state: TransitionState, scene: SceneName): TransitionState {
-  if (scene === state.target) return state;
-  // Turning round keeps the brightness where it is, so a change of mind never makes the picture jump.
-  const turnedRound = 1 - state.progress;
-  switch (state.phase) {
-    case "idle":
-      return { ...state, target: scene, phase: "fadingOut", progress: 0 };
-    case "fadingOut":
-      // A new target replaces the old one; it is swapped in at black. Asking for the scene still
-      // showing needs no swap at all, so it fades straight back in.
-      if (scene === state.current) return { ...state, target: scene, phase: "fadingIn", progress: turnedRound };
-      return { ...state, target: scene };
-    case "fadingIn":
-      return { ...state, target: scene, phase: "fadingOut", progress: turnedRound };
-  }
-}
-
-function advance(state: TransitionState, delta: number): TransitionState {
-  if (state.phase === "idle" || !(delta > 0)) return state;
-  const progress = state.progress + delta / FADE_SECONDS;
-  if (progress < 1) return { ...state, progress };
-  // A long frame ends the phase and no more. Time left over is dropped, so the swap always
-  // happens on a fully black frame.
-  if (state.phase === "fadingOut") return { ...state, current: state.target, phase: "fadingIn", progress: 0 };
-  return idleAt(state.current);
-}
-
-/** The whole transition state machine. Pure, so it is tested without three.js. */
-export function reduce(state: TransitionState, event: TransitionEvent): TransitionState {
-  switch (event.type) {
-    case "request":
-      return requestScene(state, event.scene);
-    case "next":
-      return requestScene(state, nextScene(state.target));
-    case "tick":
-      return advance(state, event.delta);
-  }
-}
-
-/**
- * What a song change asks of the state machine: the step the next-scene button takes, so the
- * two share one order, or nothing when the page was opened with `auto=0`.
- */
-export function eventForTrack(autoScene: boolean): TransitionEvent | null {
-  return autoScene ? { type: "next" } : null;
-}
+export * from "./sceneTransition";
 
 export interface SceneManagerOptions {
   /** Where the scene being drawn is attached. */
@@ -85,7 +11,10 @@ export interface SceneManagerOptions {
   initial: SceneName;
   /** Move to the next scene when the song changes. */
   autoScene: boolean;
-  createScene(name: SceneName): DomeScene;
+  /** Builds any scene but the swarm. */
+  createScene(name: Exclude<SceneName, FormationName>): DomeScene;
+  /** Builds the swarm: the one scene behind every formation name. */
+  createSwarm(): SwarmScene;
   /** Called with the starting scene, and again each time another is swapped in. */
   onSceneChange(name: SceneName): void;
 }
@@ -95,10 +24,18 @@ export interface SceneManagerOptions {
  * later switches are instant, and only the current one is attached: one scene drawn at a time.
  */
 export function createSceneManager(options: SceneManagerOptions) {
-  const { root, initial, autoScene, createScene, onSceneChange } = options;
+  const { root, initial, autoScene, createScene, createSwarm, onSceneChange } = options;
   const built = new Map<SceneName, DomeScene>();
+  let swarm: SwarmScene | null = null;
 
+  /** The scene to attach for a name. Only ever asked for a scene that is not attached. */
   function sceneNamed(name: SceneName): DomeScene {
+    if (isFormationName(name)) {
+      swarm ??= createSwarm();
+      // Out of sight, the swarm takes the formation at once: it flows only while it is drawn.
+      swarm.shiftTo(name);
+      return swarm;
+    }
     const existing = built.get(name);
     if (existing) return existing;
     const scene = createScene(name);
@@ -119,6 +56,12 @@ export function createSceneManager(options: SceneManagerOptions) {
     const previous = state.current;
     state = reduce(state, event);
     if (state.current === previous) return;
+    if (swarm && isFormationName(previous) && isFormationName(state.current)) {
+      // The swarm stays attached and flows. Attaching it afresh would place it again.
+      swarm.shiftTo(state.current);
+      onSceneChange(state.current);
+      return;
+    }
     root.remove(attached.object);
     attached = sceneNamed(state.current);
     root.add(attached.object);
@@ -129,6 +72,14 @@ export function createSceneManager(options: SceneManagerOptions) {
   return {
     current: (): SceneName => state.current,
     brightness: (): number => brightness(state),
+    /**
+     * The formation showing with nothing else going on: no fade in either direction and no
+     * shift running. Null otherwise. It is the only time the swarm may shift on its own.
+     */
+    restingFormation(): FormationName | null {
+      if (state.phase !== "idle" || !isFormationName(state.current) || swarm?.isShifting()) return null;
+      return state.current;
+    },
     request: (scene: SceneName) => apply({ type: "request", scene }),
     next: () => apply({ type: "next" }),
     /**

@@ -20,6 +20,10 @@ export interface Config {
   tunnelSpeed: TunnelSpeed;
   /** Start with the real room showing behind the scene, where the headset can show it. */
   showRoom: boolean;
+  /** Let the swarm shift to another formation on its own at a big moment in the music. */
+  autoShift: boolean;
+  /** Draw the swarm's fast points as streaks. The most expensive thing the swarm does. */
+  streaks: boolean;
 }
 
 export const DEFAULT_CONFIG: Readonly<Config> = Object.freeze({
@@ -33,6 +37,8 @@ export const DEFAULT_CONFIG: Readonly<Config> = Object.freeze({
   autoScene: true,
   tunnelSpeed: "slow",
   showRoom: false,
+  autoShift: true,
+  streaks: true,
 });
 
 const MIN_RESOLUTION = 512;
@@ -76,5 +82,7 @@ export function parseConfig(search: string): Config {
     autoScene: params.get("auto") !== "0",
     tunnelSpeed: readTunnelSpeed(params.get("tunnel")),
     showRoom: params.get("room") === "1",
+    autoShift: params.get("shift") !== "0",
+    streaks: params.get("streaks") !== "0",
   };
 }

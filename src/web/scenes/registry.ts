@@ -1,25 +1,20 @@
 import { createDomeScene } from "./dome";
-import { createFountainScene } from "./fountain";
-import { createOrbScene } from "./orb";
-import { createParticlesScene } from "./particles";
 import { createShardsScene } from "./shards";
 import { createTerrainScene } from "./terrain";
 import { createTunnelScene } from "./tunnel";
-import type { SceneFactory, SceneName } from "./types";
-import { createVortexScene } from "./vortex";
+import type { FormationName, SceneFactory, SceneName } from "./types";
+
+/** The scenes that are not the swarm: its formations share one scene, made by createSwarmScene. */
+export type StandaloneSceneName = Exclude<SceneName, FormationName>;
 
 /** One line per scene. The type makes a scene name without a factory a compile error. */
-const FACTORIES: Record<SceneName, SceneFactory> = {
+const FACTORIES: Record<StandaloneSceneName, SceneFactory> = {
   dome: createDomeScene,
   tunnel: createTunnelScene,
-  particles: createParticlesScene,
   shards: createShardsScene,
   terrain: createTerrainScene,
-  orb: createOrbScene,
-  fountain: createFountainScene,
-  vortex: createVortexScene,
 };
 
-export function sceneFactory(name: SceneName): SceneFactory {
+export function sceneFactory(name: StandaloneSceneName): SceneFactory {
   return FACTORIES[name];
 }

@@ -1,8 +1,8 @@
 import * as THREE from "three";
 
 /**
- * What every particle scene shares: how wide a point is drawn, its round soft edge, and the
- * additive material. Kept in one place so the four scenes cannot drift apart.
+ * How a point of light is drawn: how wide, its round soft edge, and the additive material.
+ * The swarm is built from these.
  */
 
 // projectionMatrix[1][1] is the view's height in clip space at one metre, so the result is the
@@ -87,16 +87,3 @@ export function createAdditivePoints<Uniforms extends { viewportHeight: { value:
   trackViewportHeight(points, uniforms.viewportHeight, material);
   return { points, material };
 }
-
-/**
- * The fragment shader of a point that is all one colour: the colour its vertex shader took
- * from the MilkDrop frame. Butterchurn's output is already display-encoded, so it goes
- * straight out; the alpha only weights how much of it is added.
- */
-export const COLOURED_POINT_FRAGMENT_SHADER = /* glsl */ `
-  varying vec3 vColour;
-  ${SOFT_DISC_GLSL}
-  void main() {
-    gl_FragColor = vec4(vColour, softDisc(gl_PointCoord));
-  }
-`;

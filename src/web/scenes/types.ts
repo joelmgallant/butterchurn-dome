@@ -1,7 +1,18 @@
 import type * as THREE from "three";
 
+/**
+ * The shapes the one swarm of points can take, in the order they are stepped through. Each is
+ * still a scene name; the difference is that a step between two of them flows instead of fading.
+ */
+export const FORMATION_NAMES = ["particles", "orb", "fountain", "vortex", "galaxy", "ribbons", "rain", "ring"] as const;
+export type FormationName = (typeof FORMATION_NAMES)[number];
+
+export function isFormationName(value: unknown): value is FormationName {
+  return (FORMATION_NAMES as readonly unknown[]).includes(value);
+}
+
 /** Every scene, in the order the next-scene control steps through them. */
-export const SCENE_NAMES = ["dome", "tunnel", "particles", "shards", "terrain", "orb", "fountain", "vortex"] as const;
+export const SCENE_NAMES = ["dome", "tunnel", "shards", "terrain", ...FORMATION_NAMES] as const;
 export type SceneName = (typeof SCENE_NAMES)[number];
 
 export function isSceneName(value: unknown): value is SceneName {
@@ -61,6 +72,8 @@ export interface SceneSettings {
   tilesAcross: number;
   tilesDown: number;
   tunnelSpeed: TunnelSpeed;
+  /** Whether the swarm may draw its fast points as streaks. */
+  streaks: boolean;
 }
 
 export type SceneFactory = (inputs: SceneInputs, settings: SceneSettings) => DomeScene;

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { silentFrame, type AudioFrame, type PresetMessage } from "../protocol/protocol";
+import { autoShiftStep } from "./autoShift";
 import { createBackdrop } from "./backdrop";
 import { parseConfig } from "./config";
 import { EMPTY_PADS, actionsFor, keyPressAction, snapshotPads, type Action } from "./controls";
@@ -8,10 +9,13 @@ import { horizontalForward } from "./facing";
 import { createHud } from "./hud";
 import { connectLink } from "./link";
 import { enableDragLook } from "./look";
+import { RESTING_MOMENT } from "./moment";
 import { createCopyMilkdrop, createSharedMilkdrop } from "./milkdrop";
 import { advanceRoomView, initialRoomView, toggleRoom } from "./roomView";
 import { createSceneManager } from "./sceneManager";
 import { sceneFactory } from "./scenes/registry";
+import { createSwarmScene } from "./scenes/swarm";
+import { streaksDrawn } from "./scenes/swarmStreaks";
 import type { SceneInputs } from "./scenes/types";
 import { backdropRoomAmount, createEnterButton, readyToPlaceAgain } from "./session";
 import { createStatus } from "./status";
@@ -48,6 +52,7 @@ const scenes = createSceneManager({
   initial: config.scene,
   autoScene: config.autoScene,
   createScene: (name) => sceneFactory(name)(sceneInputs, config),
+  createSwarm: () => createSwarmScene(sceneInputs, config),
   onSceneChange: status.setScene,
 });
 const backdrop = createBackdrop();
@@ -60,6 +65,7 @@ enableDragLook(canvas, camera);
 
 let roomView = initialRoomView(config.showRoom);
 status.setRoom(roomView.showRoom);
+status.setStreaks(streaksDrawn(config.streaks));
 
 const silence = silentFrame();
 let audio: AudioFrame = silence;
@@ -109,6 +115,7 @@ let previousPads = EMPTY_PADS;
 const head = new THREE.Vector3();
 const looking = new THREE.Vector3();
 const forward = new THREE.Vector3();
+let moment = RESTING_MOMENT;
 let wasPresenting = false;
 let placementWaiting = false;
 
@@ -132,9 +139,16 @@ renderer.setAnimationLoop((_time, xrFrame?: XRFrame) => {
   // only the backdrop knows whether there is a room to show.
   roomView = advanceRoomView(roomView, delta);
   const room = roomView.amount;
-  scenes.update({ seconds: (now - pageStart) / 1000, delta, levels: milkdrop.levels(), head, forward, room });
+  const levels = milkdrop.levels();
+  // At a big moment in the music the swarm shifts on its own, but only from one formation to
+  // another: a shift never brings the swarm in or takes it away.
+  const autoShift = autoShiftStep(moment, levels, delta, config.autoShift ? scenes.restingFormation() : null, Math.random);
+  moment = autoShift.state;
+  if (autoShift.shiftTo) scenes.request(autoShift.shiftTo);
+  scenes.update({ seconds: (now - pageStart) / 1000, delta, levels, head, forward, room });
   backdrop.setRoomAmount(backdropRoomAmount(renderer.xr.getEnvironmentBlendMode(), room));
   curtain.setBrightness(scenes.brightness());
+  status.setCurtain(scenes.brightness() < 1);
   hud.update({ title: status.presetName(), detail: hudDetail() });
   renderer.render(scene, camera);
   // A scene is placed from the head when it is swapped in, and the starting scene was placed
