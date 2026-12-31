@@ -126,4 +126,26 @@ describe("createPlaneReader", () => {
     expect(surfaces).toHaveLength(16);
     expect(surfaces[0].halfAcross).toBeCloseTo(10);
   });
+
+  it("faces a surface towards the head when it is first read or changes, and leaves the others as they were faced", () => {
+    const reader = createPlaneReader();
+    const [table, wall] = [plane([0, 0.75, -1], 1.2, 0.6), plane([0, 0, 0], 4, 4)];
+    const standing = reader.read(frameWith([table, wall]).frame, SPACE, HEAD);
+    expect(standing.find((surface) => surface.centre[1] === 0.75)?.normal[1]).toBe(1);
+    // The viewer sits down, head below the table top, and the headset updates the other plane.
+    wall.lastChangedTime = 300;
+    const next = frameWith([table, wall]);
+    const sitting = reader.read(next.frame, SPACE, { x: 0, y: 0.5, z: 0 });
+    expect(sitting.find((surface) => surface.centre[1] === 0.75)?.normal[1]).toBe(1);
+    expect(next.asked).toEqual([wall.planeSpace]);
+  });
+
+  it("keeps what it has read of the other planes when one has no pose, and asks only for that one again", () => {
+    const reader = createPlaneReader();
+    const [floor, lost] = [plane([0, 0, 0]), plane(null)];
+    reader.read(frameWith([floor, lost]).frame, SPACE, HEAD);
+    const next = frameWith([floor, lost]);
+    expect(reader.read(next.frame, SPACE, HEAD)).toHaveLength(1);
+    expect(next.asked).toEqual([lost.planeSpace]);
+  });
 });

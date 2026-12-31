@@ -71,9 +71,10 @@ describe("hiding in the swarm's shader", () => {
     }
   });
 
-  it("measures the distance to where a landed point is drawn", () => {
+  it("measures the distance to where a landed point is drawn, less the slack a splash is given against its own surface", () => {
     const vertex = swarmVertexShader(false, { land: true, hide: true });
-    expect(vertex.indexOf("vMetresAhead = -viewPosition.z;")).toBeGreaterThan(vertex.indexOf("viewMatrix * vec4(landing.place, 1.0)"));
+    expect(vertex).toContain("vMetresAhead = -viewPosition.z - hidingSlack(landing);");
+    expect(vertex.indexOf("vMetresAhead = ")).toBeGreaterThan(vertex.indexOf("viewMatrix * vec4(landing.place, 1.0)"));
   });
 
   it("holds the hiding chunk in the fragment shader and weights each pixel by how much of the point shows", () => {
@@ -84,6 +85,6 @@ describe("hiding in the swarm's shader", () => {
 
   it("is independent of landing: either can be in the shader without the other", () => {
     expect(swarmVertexShader(true, { land: true })).not.toMatch(/vMetresAhead/);
-    expect(swarmVertexShader(true, { hide: true })).not.toMatch(/landPoint|surface/);
+    expect(swarmVertexShader(true, { hide: true })).not.toMatch(/landPoint|surface|hidingSlack/);
   });
 });

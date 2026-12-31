@@ -117,7 +117,7 @@ export function swarmVertexShader(streaks: boolean, { land = false, hide = false
     vBrightness = placed.w;
 
     vec3 place = movedPlace(placed.xyz);${land ? LANDED_PLACE_GLSL : "\n    vec4 viewPosition = modelViewMatrix * vec4(place, 1.0);"}
-    gl_Position = projectionMatrix * viewPosition;${hide ? "\n    vMetresAhead = -viewPosition.z;" : ""}
+    gl_Position = projectionMatrix * viewPosition;${hide ? `\n    vMetresAhead = -viewPosition.z${land ? " - hidingSlack(landing)" : ""};` : ""}
     float diameterPixels = pointSizePixels(viewPosition, pointDiameter * pointScale(lookSeeds.x)${land ? " * splashGrowth(landing.flash)" : ""}, viewportHeight);
     gl_PointSize = diameterPixels;${streaks ? streakMain(land) : ""}
   }

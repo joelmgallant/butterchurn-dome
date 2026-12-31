@@ -5,8 +5,10 @@ import {
   SPLASH_DEPTH_M,
   SPLASH_FLASH_GAIN,
   SPLASH_FLASH_GROWTH,
+  SPLASH_HIDE_SLACK_M,
   SPLASH_SPREAD_M,
   distanceInFront,
+  hidingSlack,
   landAmount,
   landPoint,
   landingTouched,
@@ -139,6 +141,18 @@ describe("landingTouched", () => {
   });
 });
 
+describe("hidingSlack", () => {
+  it("takes a splash to be a little nearer than the surface it is drawn on, so that surface's own depth does not hide it", () => {
+    expect(hidingSlack({ flash: 1 })).toBe(SPLASH_HIDE_SLACK_M);
+    expect(hidingSlack({ flash: 0.01 })).toBe(SPLASH_HIDE_SLACK_M);
+    expect(SPLASH_HIDE_SLACK_M).toBeGreaterThan(0);
+  });
+
+  it("gives no slack to a point that is not splashing: it is hidden as any point is", () => {
+    expect(hidingSlack({ flash: 0 })).toBe(0);
+  });
+});
+
 describe("splashGain and splashGrowth", () => {
   it("leave a point that is not splashing as it was", () => {
     expect(splashGain(0)).toBe(1);
@@ -171,6 +185,7 @@ describe("LANDING_GLSL", () => {
     expect(LANDING_GLSL).toContain(`SPLASH_DEPTH_M = ${SPLASH_DEPTH_M}`);
     expect(LANDING_GLSL).toContain(`SPLASH_SPREAD_M = ${SPLASH_SPREAD_M}`);
     expect(LANDING_GLSL).toContain("const int MAX_SURFACES = 16;");
+    expect(LANDING_GLSL).toContain(`landing.flash > 0.0 ? ${SPLASH_HIDE_SLACK_M} : 0.0`);
   });
 
   it("does no work at all while the landing amount is 0", () => {

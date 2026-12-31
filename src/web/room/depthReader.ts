@@ -4,6 +4,12 @@ import type * as THREE from "three";
  * The headset's depth picture of the real room, as the swarm's shader needs it. three.js
  * already reads the picture each frame once the session has depth sensing in its GPU form;
  * this hands it on with the sizes and distances the lookup needs.
+ *
+ * Besides its depth mesh, which is kept from drawing below, three.js does two more things of
+ * its own once a session has a depth picture, in every scene, and neither can be seen without a
+ * headset: it takes its cameras' near and far from the depth data (WebXRManager.js), and it
+ * skips its own background pass, which is also its per-frame clear (WebGLRenderer.js), leaving
+ * the clearing of each eye's buffer to the browser. Both are for the headset pass to look at.
  */
 export interface DepthView {
   /** An array texture, one layer per eye. */

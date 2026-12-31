@@ -63,8 +63,14 @@ export interface DepthView {
 
 // src/web/room/roomSense.ts
 export interface RoomSense {
-  /** Called once a frame. Surfaces are [] and depth is null whenever there is nothing to go on. */
-  read(head: THREE.Vector3): { surfaces: readonly Surface[]; depth: DepthView | null };
+  /**
+   * Called once a frame. Surfaces are [] and depth is null whenever there is nothing to go on.
+   * As built it takes no head: surfaces are faced using the session's own viewer pose for the
+   * frame, because the camera is only moved to that pose when the frame is drawn.
+   */
+  read(): { surfaces: readonly Surface[]; depth: DepthView | null };
+  /** As built: the fake room as outlines for the flat page, null without `fakeroom=1`. */
+  readonly fakeRoomOutline: THREE.Object3D | null;
 }
 export function createRoomSense(renderer: THREE.WebGLRenderer, config: Pick<Config, "land" | "hide" | "fakeRoom">): RoomSense;
 

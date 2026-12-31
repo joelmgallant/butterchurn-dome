@@ -3,8 +3,8 @@ import { largestSurfaces, surfaceFromPlane, type Surface } from "./surfaces";
 /**
  * Reads the flat surfaces the headset knows about (from the room setup done on it) into the
  * swarm's surfaces. They can take a few seconds to arrive after a session starts and they can
- * change, so the frame is asked every time; but the surfaces are worked out again only when the
- * set of planes or one plane's `lastChangedTime` has changed, which is rare.
+ * change, so the frame is asked every time; but a surface is worked out again only when its
+ * plane is new or its `lastChangedTime` has changed, which is rare.
  */
 
 const NO_SURFACES: readonly Surface[] = Object.freeze([]);
@@ -21,8 +21,8 @@ export interface PlaneReader {
 }
 
 export function createPlaneReader(): PlaneReader {
-  /** Each plane read so far and its `lastChangedTime` when it was read. */
-  let read = new Map<XRPlane, number>();
+  /** Each plane read so far: its surface, and its `lastChangedTime` when that was worked out. */
+  let read = new Map<XRPlane, { changed: number; surface: Surface }>();
   let readIn: XRReferenceSpace | null = null;
   let surfaces = NO_SURFACES;
 
@@ -37,25 +37,31 @@ export function createPlaneReader(): PlaneReader {
     read(frame, referenceSpace, head) {
       const planes = frame?.detectedPlanes;
       if (!frame || !planes || planes.size === 0 || !referenceSpace) return forget();
-      const unchanged =
-        referenceSpace === readIn &&
-        planes.size === read.size &&
-        [...planes].every((plane) => read.get(plane) === plane.lastChangedTime);
-      if (unchanged) return surfaces;
+      // In another reference space the same planes are somewhere else: nothing read holds.
+      if (referenceSpace !== readIn) read = new Map();
+      const isCurrent = (plane: XRPlane) => read.get(plane)?.changed === plane.lastChangedTime;
+      if (referenceSpace === readIn && planes.size === read.size && [...planes].every(isCurrent)) return surfaces;
 
-      const found: Surface[] = [];
-      const nowRead = new Map<XRPlane, number>();
+      const nowRead = new Map<XRPlane, { changed: number; surface: Surface }>();
       for (const plane of planes) {
-        // The headset can know of a plane and not, this frame, where it is.
+        // A plane that has not changed keeps its surface, and with it the way it was turned
+        // when it was read: the viewer has moved since, and a tabletop read from above must
+        // not turn over because they have sat down and some other plane has changed.
+        const kept = isCurrent(plane) ? read.get(plane) : undefined;
+        if (kept) {
+          nowRead.set(plane, kept);
+          continue;
+        }
+        // The headset can know of a plane and not, this frame, where it is. Left out of the
+        // map, it is asked for again on the next frame.
         const pose = frame.getPose(plane.planeSpace, referenceSpace);
         if (!pose) continue;
-        found.push(surfaceFromPlane(pose.transform.matrix, plane.polygon, [head.x, head.y, head.z]));
-        nowRead.set(plane, plane.lastChangedTime);
+        const surface = surfaceFromPlane(pose.transform.matrix, plane.polygon, [head.x, head.y, head.z]);
+        nowRead.set(plane, { changed: plane.lastChangedTime, surface });
       }
-      // A plane left out for want of a pose is not in the map, so the next frame reads again.
       read = nowRead;
       readIn = referenceSpace;
-      surfaces = largestSurfaces(found);
+      surfaces = largestSurfaces([...nowRead.values()].map((entry) => entry.surface));
       return surfaces;
     },
   };

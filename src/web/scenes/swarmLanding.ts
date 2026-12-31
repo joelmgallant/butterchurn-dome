@@ -17,6 +17,13 @@ export const SPLASH_SPREAD_M = 0.12;
 export const SPLASH_FLASH_GAIN = 2;
 /** At the moment of crossing, the point is drawn this many of its own widths wider. */
 export const SPLASH_FLASH_GROWTH = 1;
+/**
+ * How much nearer than it is a splash is taken to be when the room's depth is asked whether it
+ * is hidden (see swarmHiding.ts). A splash is drawn exactly on a real surface, which is exactly
+ * where the depth picture puts that surface, give or take its noise and the room setup's error:
+ * without this the surface would hide its own splashes whenever the depth read a little near.
+ */
+export const SPLASH_HIDE_SLACK_M = 0.1;
 
 /**
  * How far in front of the surface the place is (negative: behind), or null when its foot on
@@ -70,6 +77,15 @@ export function landPoint(place: Vector, surfaces: readonly Surface[], spreadTur
 /** Whether the room has done anything to the point. Such a point is not drawn as a streak. */
 export function landingTouched(landing: Pick<Landing, "shown" | "flash">): boolean {
   return landing.flash > 0 || landing.shown < 1;
+}
+
+/**
+ * How far towards the viewer a point is moved for the hiding test alone, in metres: the slack
+ * for a point drawn on a surface as a splash, nothing for any other. A splash still hides
+ * behind anything nearer than the slack in front of its own surface.
+ */
+export function hidingSlack(landing: Pick<Landing, "flash">): number {
+  return landing.flash > 0 ? SPLASH_HIDE_SLACK_M : 0;
 }
 
 /** How much brighter a splashing point's colour is drawn: 1 is untouched. */
@@ -140,6 +156,10 @@ export const LANDING_GLSL = /* glsl */ `
 
   bool landingTouched(Landing landing) {
     return landing.flash > 0.0 || landing.shown < 1.0;
+  }
+
+  float hidingSlack(Landing landing) {
+    return landing.flash > 0.0 ? ${glslFloat(SPLASH_HIDE_SLACK_M)} : 0.0;
   }
 
   float splashGain(float flash) {
