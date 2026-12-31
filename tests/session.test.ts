@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { backdropRoomAmount, readyToPlaceAgain, sessionModeFor } from "../src/web/session";
+import { backdropRoomAmount, readyToPlaceAgain, sessionModeFor, sessionOptionsFor } from "../src/web/session";
 
 describe("sessionModeFor", () => {
   it("asks for mixed reality when the browser offers it", () => {
@@ -47,5 +47,28 @@ describe("readyToPlaceAgain", () => {
 
   it("places straight away on the flat page, where the camera is the only pose there is", () => {
     expect(readyToPlaceAgain({ waiting: true, presenting: false, headTracked: false })).toBe(true);
+  });
+});
+
+describe("sessionOptionsFor", () => {
+  const PHASE_4_OPTIONS = { requiredFeatures: ["local-floor"], optionalFeatures: ["layers"] };
+
+  it("asks for exactly phase 4's session with landing and hiding both off", () => {
+    expect(sessionOptionsFor({ land: false, hide: false })).toEqual(PHASE_4_OPTIONS);
+  });
+
+  it("asks for the room's flat surfaces, as an optional feature, when landing is on", () => {
+    expect(sessionOptionsFor({ land: true, hide: false })).toEqual({
+      requiredFeatures: ["local-floor"],
+      optionalFeatures: ["layers", "plane-detection"],
+    });
+  });
+
+  it("never makes a room feature a required one: a headset without it still gets a session", () => {
+    for (const land of [false, true]) {
+      for (const hide of [false, true]) {
+        expect(sessionOptionsFor({ land, hide }).requiredFeatures).toEqual(["local-floor"]);
+      }
+    }
   });
 });
