@@ -161,3 +161,37 @@ Hand tracking, particles that land on or hide behind real things, a standalone m
 no Mac, a scene picker menu, tuning the phase 3 constants beyond what the swarm needs, and
 the older open gaps (extra image textures, Quest browser tab pile-up, splitting the
 plugin's controller).
+
+## Sign-off
+
+2026-12-31: Joel ran the build on the Quest 3 with Cider as the source and signed it off
+("that seems excellent"), and accepted the frame rates below as they are.
+
+`npm run fps-log`, 255 s in VR, 1536 px shared mode, streaks on throughout. Most of the
+run (162 s) was in the dome, so each formation has only a few seconds behind its number.
+
+| Scene | Seconds | Average fps | Lowest |
+|---|---|---|---|
+| dome | 162 | 90 | 68 |
+| tunnel | 2 | 89 | 88 |
+| shards | 2 | 80 | 69 |
+| terrain | 14 | 89 | 75 |
+| particles | 3 | 80 | 60 |
+| orb | 24 | 90 | 89 |
+| fountain | 5 | 90 | 90 |
+| vortex | 8 | 90 | 89 |
+| galaxy | 9 | 89 | 88 |
+| ribbons | 8 | 90 | 90 |
+| rain | 10 | 46 | 45 |
+| ring | 8 | 73 | 43 |
+
+Open, not chased further at Joel's choice:
+
+- Rain logged 45 fps for all of its 10 s, on a single preset ("suksma - gaeomaentaec - log
+  smell 2 - steaming wienies2"). The ring also read 45 on that preset and 90 on another, so
+  the run does not say whether the cost is rain, the preset, or both.
+- Nothing was logged with `streaks=0`, so what streaks cost is unmeasured.
+- Room on and off read the same wherever both were logged.
+- The count, point sizes and motion constants are still the first guesses.
+- The page check's shift test failed once on the Mac (galaxy to ribbons "went black" on two
+  dark presets) and passed on every rerun; it is touchy on dark presets.

@@ -14,7 +14,8 @@ import { domeTabs, freshStatus, rowFor, sampleKey, watchedIndex } from "./fpsLog
 
 const FRAGMENT = process.argv[2] ?? "localhost:7333";
 const WANTED_SECONDS = Number(process.argv[3] ?? 150);
-const DEBUG_PORT = 9222;
+// 9222 is the usual debug port and another app on the Mac may already hold it.
+const DEBUG_PORT = Number(process.env.DOME_DEBUG_PORT ?? 9222);
 const RELAY = "ws://127.0.0.1:7333/ws/viewer?v=1";
 const WAIT_FOR_VR_SECONDS = 240;
 const NEXT_PRESET_EVERY = 12;
